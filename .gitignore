@@ -1,0 +1,16 @@
+# Lecture slides: course material, not our work
+Lictures/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Old Part 1 drafts (replaced by report.md)
+part1/Part 1 Speech sounds and annotation.docx
+part1/part1_notes.md
+
+# Temporary files from Word / Office and editors
+~$*
+.vscode/
+.DS_Store
+Thumbs.db

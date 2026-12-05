@@ -1,0 +1,6 @@
+# Same line endings on Windows and Mac/Linux for text files
+* text=auto
+# Audio and images are binary: never change them
+*.wav binary
+*.png binary
+*.pdf binary

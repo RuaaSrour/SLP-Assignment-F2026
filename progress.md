@@ -1,0 +1,52 @@
+# Progress
+
+Team: the project may be split between 3 partners (decided 05/12/2026). Shared on GitHub (private repo SLP-Assignment-F2026). If the team is confirmed: fill the owner column in README.md and change the 'Individual submission' line at the top of report.md to say who did which part (required by the PDF).
+
+Assignment PDF: `../SLP_Assignment_F2026.pdf.pdf` (one folder up). Deadline: Monday 21/12/2026.
+
+## Part 1: Speech sounds and annotation (15 pts)
+Done
+- part1/record_words.py (records recordings/words.wav, 16 kHz, mono, 16-bit, prints peak level in dB)
+- part1/part1_words.py (Fig 1 + Fig 2, automatic boundaries, measurements to part1/part1_measurements.txt); tested on a synthetic signal
+- report.md Part 1 section: captions, table (lecture terms), explanation
+- reflection.md started
+
+- words.wav recorded (first take, 05/12/2026). ZCR_NOISE raised to 0.30 for this voice; Fig 2 now shows file time with a 10 ms grid.
+- Findings: /b/ is prevoiced; final p/t/d have no visible burst (unreleased); auto labels wrong for bat/pat/bad/bed (notes in reflection.md)
+
+- Second take (21:59) also had no final bursts: the default mic input has a noise gate. record_words.py now records from WASAPI device 9 (no gate). Use the same for all later recordings.
+- part1/listen_segments.py: plays each segment alone, to check labels by ear
+
+- Third take (22:10, WASAPI) is good: final bursts visible in bat, pat, bad; weak/absent in sip, ship, bed; /b/ prevoiced.
+- part1/mark_boundaries.py: click boundaries per word -> part1/boundaries.txt (ms). part1_words.py uses it when it exists (MANUAL_SEGMENTS removed).
+
+- Boundaries marked by the student (22:34), reviewed: bat/bad/bed corrected (prevoicing had been labelled burst; real /b/ bursts at 4217, 7272, 9012 ms; bed final burst added 9657-9700)
+- Final Fig 1, Fig 2, part1_measurements.txt produced; report.md Part 1 filled with real values (no [__] left)
+
+- listen_segments.py rewritten (05/12): plays the word 'so far' up to each segment end, then the segment alone made louder (short ones x3). First version was unclear: many segments are 30-50 dB quieter than the vowel and /b/ bursts are only 8 ms.
+
+Left
+- Student: listen again with the new listen_segments.py and report any segment that sounds wrong
+- Decision: keep everything in report.md for now; shorten to 2-4 pages after all parts are done
+- Student: rewrite the Part 1 explanation in own words if wanted; check the whole report stays within 4 pages at the end
+
+## Part 1 status: DONE (student confirmed the segments by ear, 05/12/2026)
+
+## Part 2: Short-time analysis (20 pts)
+Done
+- part2/record_sentence_vowels.py: records sentence.wav + vowel_a/i/u.wav (WASAPI device 9, plays each take back, 'r' to redo; one file: add its name)
+- part2/part2_short_time.py: Task 1+2 -> fig3_part2_energy_zcr.png (waveform, energy dB, ZCR, decisions vs pyin);
+  Task 3 -> fig4_part2_windows.png (window spectra + vowel frame), fig5_part2_frame_length.png (10/25/50 ms); numbers -> part2/part2_results.txt
+- Tested on stand-ins (words.wav as sentence, synthetic /a/): window side lobes -13.3 / -31.5 / -42.7 dB, main lobes 78 / 164 / 164 Hz match lecture 7 table
+- Note: pyin marks very weak periodic sound in pauses as voiced (it has no energy gate) -> a source of disagreement to discuss
+
+Left
+- Student: record sentence.wav and vowel_a/i/u.wav
+- Run part2_short_time.py; check SIL_DB (-45 dB) on the energy plot; find where the rule fails (voiced fricative /ð/ in "the", bursts, transitions, weak voicing)
+- Write Part 2 section in report.md (figures, captions, numbers, discussion); add reflection notes
+
+## Part 3 to Part 6
+Not started.
+
+## End
+- Convert report.md to PDF (2 to 4 pages), submit code + recordings + report + reflection.
