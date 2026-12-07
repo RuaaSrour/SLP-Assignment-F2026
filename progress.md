@@ -38,8 +38,9 @@ Left
 - vowel_a/i/u.wav recorded 07/12 (17:47-17:49): 16 kHz, 16-bit, mono, no clipping, steady F0 (about 235 / 247 / 253 Hz).
   Rough F1 check: /a/ 750 Hz, /i/ 330-400 Hz, /u/ 420-500 Hz (uncertain: F0 is about 250 Hz, so harmonics are far apart). Steady part only about 2.2 / 2.6 / 2.1 s (PDF: about 3 s).
 - Pauses in these files are near digital silence (-96 dB): noise suppression was active, probably because the older part2/record_sentence_vowels.py (shared mode) was used.
-- Left: sentence.wav again (NOT uploaded: faint background speech at 0.55-1.45 s, pause only 0.2 s; the falling / rising intonation is good).
-- Left (recommended): vowel_a and vowel_u again, held for a full 3 s.
+- sentence.wav recorded again 07/12 (17:57) and uploaded: peak -18 dB, no clipping, statement about 0.75-1.9 s, question about 2.75-3.8 s, pause about 0.85 s, natural room noise (about -78 dB, no suppression).
+  Intonation (rough autocorrelation check): last word of the statement falls about 265 -> 210 Hz; last word of the question dips to about 208 Hz and then rises to about 250 Hz (short, weak rise).
+- Second takes of vowel_a and vowel_u (17:58, 18:01) were NOT uploaded: shorter (1.7 / 1.85 s) and higher pitch (about 281 / 397 Hz). The first takes stay the approved ones.
 
 ## Part 2: Short-time analysis (20 pts), now Aya's part
 Done
