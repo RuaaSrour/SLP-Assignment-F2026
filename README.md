@@ -10,11 +10,11 @@ The assignment requires the report to say which partner did which part. Fill thi
 | Part | Topic | Points | Owner | Status |
 |---|---|---|---|---|
 | 1 | Speech sounds and phonetic annotation | 15 | Rua | Done |
-| 2 | Short-time analysis | 20 | Rua | Code ready, waiting for recordings |
-| 3 | Spectrograms | 20 | | Not started |
-| 4 | Pitch (F0) estimation | 20 | | Not started |
-| 5 | Source-filter model and formants | 15 | | Not started |
-| 6 | Perception mini-experiment | 10 | | Not started |
+| 2 | Short-time analysis | 20 | Aya | Code started by Rua, Aya continues (needs recordings) |
+| 3 | Spectrograms | 20 | Aya | Not started |
+| 4 | Pitch (F0) estimation | 20 | Rua | Not started |
+| 5 | Source-filter model and formants | 15 | Rua | Not started |
+| 6 | Perception mini-experiment | 10 | Aya | Not started |
 
 Detailed status, decisions and what is left: see [progress.md](progress.md). Read it before you start working and update it when you stop.
 
