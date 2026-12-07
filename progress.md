@@ -35,12 +35,13 @@ Left
 ## Shared setup (07/12/2026)
 - Team: Rua (Parts 1, 4, 5) and Aya (Parts 2, 3, 6), see PLAN.md. All recordings are Rua's voice.
 - common.py: shared constants added. record_all.py: records the five files, warns about clipping, protects existing files.
-- vowel_a/i/u.wav recorded 07/12 (17:47-17:49): 16 kHz, 16-bit, mono, no clipping, steady F0 (about 235 / 247 / 253 Hz).
-  Rough F1 check: /a/ 750 Hz, /i/ 330-400 Hz, /u/ 420-500 Hz (uncertain: F0 is about 250 Hz, so harmonics are far apart). Steady part only about 2.2 / 2.6 / 2.1 s (PDF: about 3 s).
-- Pauses in these files are near digital silence (-96 dB): noise suppression was active, probably because the older part2/record_sentence_vowels.py (shared mode) was used.
-- sentence.wav recorded again 07/12 (17:57) and uploaded: peak -18 dB, no clipping, statement about 0.75-1.9 s, question about 2.75-3.8 s, pause about 0.85 s, natural room noise (about -78 dB, no suppression).
-  Intonation (rough autocorrelation check): last word of the statement falls about 265 -> 210 Hz; last word of the question dips to about 208 Hz and then rises to about 250 Hz (short, weak rise).
-- Second takes of vowel_a and vowel_u (17:58, 18:01) were NOT uploaded: shorter (1.7 / 1.85 s) and higher pitch (about 281 / 397 Hz). The first takes stay the approved ones.
+- FINAL recordings (07/12, record_all.py, exclusive mode, 16 kHz, 16-bit, mono, no clipping, natural room noise about -75 to -80 dB); they replace all earlier takes:
+  vowel_a 3.2 s, F0 about 236 Hz; vowel_i 3.3 s, about 267 Hz; vowel_u 3.3 s, about 267 Hz.
+  Rough F1 / F2 (LPC order 16, to be measured properly in Part 5): /a/ 786 / 1230, /i/ 301 / 2660, /u/ 410 / 805 Hz.
+  sentence.wav (take of 19:17): peak -20 dB, statement about 1.1-2.5 s, question about 3.3-4.5 s, pause about 0.8 s.
+  Intonation: last word of the statement falls about 260 -> 181 Hz, last word of the question rises about 183 -> 340 Hz.
+- words.wav is unchanged (05/12, shared mode); part1/boundaries.txt still fits it.
+- record_all.py: the vowels now have START / STOP messages and a check of length and F0 after each take.
 
 ## Part 2: Short-time analysis (20 pts), now Aya's part
 Done
@@ -51,7 +52,6 @@ Done
 - Note: pyin marks very weak periodic sound in pauses as voiced (it has no energy gate) -> a source of disagreement to discuss
 
 Left
-- Student: record sentence.wav and vowel_a/i/u.wav
 - Run part2_short_time.py; check SIL_DB (-45 dB) on the energy plot; find where the rule fails (voiced fricative /ð/ in "the", bursts, transitions, weak voicing)
 - Write Part 2 section in report.md (figures, captions, numbers, discussion); add reflection notes
 

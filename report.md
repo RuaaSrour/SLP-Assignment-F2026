@@ -2,7 +2,7 @@
 
 Spoken Language Processing, Fall 2026/2027. Team of two. Rua: Parts 1, 4 and 5. Aya: Parts 2, 3 and 6 (the first version of the Part 2 code was written by Rua). Report and reflection: both. All recordings are Rua's voice.
 
-Recordings: 16 kHz, 16-bit, mono WAV, laptop microphone about 10 cm from the mouth, quiet room (files in `recordings/`). The default Windows input applied noise suppression that deleted weak sounds such as stop bursts, so `words.wav` was re-recorded through the WASAPI input. A later test showed that this shared WASAPI mode still suppresses noise in the pauses, so very weak parts of `words.wav` (closures, final releases) may be attenuated. The pauses in the vowel files are also suppressed, but only the steady vowel (about 2.1 to 2.6 s) is analysed there. `sentence.wav` was recorded in WASAPI exclusive mode and keeps its natural room noise (about -78 dB).
+Recordings: 16 kHz, 16-bit, mono WAV, laptop microphone about 10 cm from the mouth, quiet room (files in `recordings/`). The default Windows input applied noise suppression that deleted weak sounds such as stop bursts, so `words.wav` was re-recorded through the WASAPI input. A later test showed that this shared WASAPI mode still suppresses noise in the pauses, so very weak parts of `words.wav` (closures, final releases) may be attenuated. The three vowels (each held for about 3.2 s) and `sentence.wav` were recorded in WASAPI exclusive mode and keep their natural room noise (about -75 to -80 dB).
 
 AI assistance: Claude (Anthropic) was used to help structure and comment the code and to review the text and Rua's segment boundaries. The recordings and boundary marking are Rua's, and the final interpretation is our own.
 
