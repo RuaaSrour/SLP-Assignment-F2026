@@ -15,10 +15,12 @@
 
 ## الترتيب
 ### اليوم 1 – مع بعض
-- [ ] نتفق صوت مين نحلل، ونسجّل: vowel_a/i/u.wav, words.wav, sentence.wav (16 kHz, 16-bit, mono)
-- [ ] نرفع التسجيلات على `recordings/`
-- [ ] `common.py` = الـ starter code، الكل بيعمل import منه
-- [ ] ثوابت: SR=16000، dynamic range = 70 dB، نفس شكل الرسومات
+- [x] الصوت المعتمد: **صوت رُعى** لكل التسجيلات ولكل الأجزاء
+- [ ] نسجّل بـ `python record_all.py`: vowel_a/i/u.wav, words.wav, sentence.wav (16 kHz, 16-bit, mono) – جاهز: words.wav و vowel_a/i/u.wav، ناقص: إعادة sentence.wav (صوت بالخلفية)
+- [ ] نرفع التسجيلات على `recordings/` – مرفوع الكل ما عدا sentence.wav
+- [x] `common.py` = الـ starter code + الثوابت المشتركة، الكل بيعمل import منه (كود part1 و part2 الحالي لسا فيه نسخته الخاصة)
+- [x] ثوابت بـ `common.py`: SR=16000، DB_RANGE=70، الإطارات، المجلدات، وأسماء ملفات التبادل
+- [ ] نتفق على نفس شكل الرسومات
 - [ ] آية تبدأ تجمع 3–5 مستمعين لـ Part 6
 
 ### اليوم 2 – بالتوازي

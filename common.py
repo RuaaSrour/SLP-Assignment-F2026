@@ -1,11 +1,22 @@
-# Starter code from SLP_Assignment_F2026.pdf, section 3 (copied as-is).
+# Starter code from SLP_Assignment_F2026.pdf, section 3 (functions copied as-is) + shared constants.
 # Shared by all parts: import from here, don't change without telling your partner.
 import numpy as np
 import librosa, librosa.display
 import matplotlib.pyplot as plt
 from scipy.signal import get_window, freqz
 
-SR = 16000
+# ---- Shared constants (added by the team, not part of the PDF starter code) ----
+# Paths are relative: run every script from the project folder.
+SR = 16000                                # sampling rate in Hz (from the starter code)
+DB_RANGE = 70                             # dynamic range of every spectrogram in dB (PDF hint: same range to compare)
+FRAME_MS = 25                             # frame length in ms for energy / ZCR (Part 2)
+HOP_MS = 10                               # hop in ms between frames (Parts 2 and 4)
+PITCH_FRAME_MS = 40                       # frame length in ms for pitch tracking (Part 4)
+REC_DIR = "recordings/"                   # folder of the five recordings
+OUT_DIR = "outputs/"                      # folder of the files exchanged between parts
+F0_FILE = "outputs/f0_sentence.npy"       # F0 of sentence.wav: written by Part 4 (Rua), read by Part 3 (Aya)
+VUV_FILE = "outputs/vuv_sentence.npy"     # voiced/unvoiced/silence labels: written by Part 2 (Aya), read by Part 4 (Rua)
+# ---- End of shared constants ----
 
 def load(path):
     y, _ = librosa.load(path, sr=SR)

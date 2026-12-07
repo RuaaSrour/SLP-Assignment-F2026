@@ -1,6 +1,6 @@
 # Progress
 
-Team: the project may be split between 3 partners (decided 05/12/2026). Shared on GitHub (private repo SLP-Assignment-F2026). If the team is confirmed: fill the owner column in README.md and change the 'Individual submission' line at the top of report.md to say who did which part (required by the PDF).
+Team (final): Rua (Parts 1, 4, 5) and Aya (Parts 2, 3, 6). Shared on GitHub (private repo SLP-Assignment-F2026). The split is stated in README.md and at the top of report.md.
 
 Assignment PDF: `../SLP_Assignment_F2026.pdf.pdf` (one folder up). Deadline: Monday 21/12/2026.
 
@@ -14,7 +14,7 @@ Done
 - words.wav recorded (first take, 05/12/2026). ZCR_NOISE raised to 0.30 for this voice; Fig 2 now shows file time with a 10 ms grid.
 - Findings: /b/ is prevoiced; final p/t/d have no visible burst (unreleased); auto labels wrong for bat/pat/bad/bed (notes in reflection.md)
 
-- Second take (21:59) also had no final bursts: the default mic input has a noise gate. record_words.py now records from WASAPI device 9 (no gate). Use the same for all later recordings.
+- Second take (21:59) also had no final bursts: the default mic input has a noise gate. record_words.py then used WASAPI device 9. CORRECTION 07/12: shared WASAPI still suppresses noise; use record_all.py (exclusive mode) for all later recordings.
 - part1/listen_segments.py: plays each segment alone, to check labels by ear
 
 - Third take (22:10, WASAPI) is good: final bursts visible in bat, pat, bad; weak/absent in sip, ship, bed; /b/ prevoiced.
@@ -32,7 +32,16 @@ Left
 
 ## Part 1 status: DONE (student confirmed the segments by ear, 05/12/2026)
 
-## Part 2: Short-time analysis (20 pts)
+## Shared setup (07/12/2026)
+- Team: Rua (Parts 1, 4, 5) and Aya (Parts 2, 3, 6), see PLAN.md. All recordings are Rua's voice.
+- common.py: shared constants added. record_all.py: records the five files, warns about clipping, protects existing files.
+- vowel_a/i/u.wav recorded 07/12 (17:47-17:49): 16 kHz, 16-bit, mono, no clipping, steady F0 (about 235 / 247 / 253 Hz).
+  Rough F1 check: /a/ 750 Hz, /i/ 330-400 Hz, /u/ 420-500 Hz (uncertain: F0 is about 250 Hz, so harmonics are far apart). Steady part only about 2.2 / 2.6 / 2.1 s (PDF: about 3 s).
+- Pauses in these files are near digital silence (-96 dB): noise suppression was active, probably because the older part2/record_sentence_vowels.py (shared mode) was used.
+- Left: sentence.wav again (NOT uploaded: faint background speech at 0.55-1.45 s, pause only 0.2 s; the falling / rising intonation is good).
+- Left (recommended): vowel_a and vowel_u again, held for a full 3 s.
+
+## Part 2: Short-time analysis (20 pts), now Aya's part
 Done
 - part2/record_sentence_vowels.py: records sentence.wav + vowel_a/i/u.wav (WASAPI device 9, plays each take back, 'r' to redo; one file: add its name)
 - part2/part2_short_time.py: Task 1+2 -> fig3_part2_energy_zcr.png (waveform, energy dB, ZCR, decisions vs pyin);

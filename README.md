@@ -5,7 +5,7 @@ The full task list is in the assignment PDF (`SLP_Assignment_F2026.pdf`, not in 
 
 ## Team and parts
 
-The assignment requires the report to say which partner did which part. Fill this in when the team is final.
+The assignment requires the report to say which partner did which part. Team: Rua and Aya (final).
 
 | Part | Topic | Points | Owner | Status |
 |---|---|---|---|---|
@@ -62,8 +62,9 @@ Scripts find their files relative to their own location, so the folder name on y
 
 All recordings: 16 kHz, mono, 16-bit WAV, microphone about 10 cm from the mouth, quiet room.
 Important (found in Part 1): the default Windows microphone input applied noise suppression that deleted weak sounds such as stop bursts.
-The recording scripts therefore use `DEVICE = 9` (the WASAPI input of one specific laptop).
-On another computer, list the inputs with `python -m sounddevice` and change `DEVICE` in the recording script to your microphone's WASAPI input.
+Shared WASAPI mode (`DEVICE = 9` in the older part1/part2 recording scripts) still suppresses noise.
+Use `python record_all.py`: it finds the microphone itself and records in WASAPI exclusive mode, which skips the Windows processing.
+`words.wav` was recorded earlier in shared mode; `part1/boundaries.txt` belongs to that take, so do not re-record it without redoing Part 1.
 
 ## Working together with git
 
