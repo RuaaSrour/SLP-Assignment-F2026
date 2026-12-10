@@ -2,7 +2,7 @@ Part 4 results (sentence.wav)
 
 Task 1: ACF and AMDF trackers (40 ms frames, 10 ms hop, rectangular window)
   frames: 797, F0 range 100-600 Hz = lags 27-160 samples (possible values 100-593 Hz), energy gate -35 dB
-  loudest frame with no speech: -36.3 dB re loudest frame
+  loudest frame with no speech: -36.0 dB re loudest frame
   ACF : voiced frames 199, F0 137-593 Hz, median 225 Hz
   AMDF: voiced frames 166, F0 122-390 Hz, median 221 Hz
   voiced in both: 166 frames, mean |AMDF - ACF| = 0.6 Hz (without 2 octave disagreements)
@@ -31,3 +31,28 @@ Task 3: comparison with librosa.pyin (100-600 Hz, 1024-sample frames, same 10 ms
   ACF median 5          174      5.2            3.0       0          2            25      68 (52)
   AMDF raw              157      6.7            3.7       2          0             9      85 (52)
   AMDF median 5         157      3.2            3.2       0          0            13      85 (52)
+
+Task 4: statement vs question (ACF median 5; frames [(3.42, 3.46)] left out as known errors)
+  pause: 2.45-3.42 s
+  statement: 1.21-2.45 s, F0 mean 247 Hz, min 182, max 364 Hz (range 12.0 semitones)
+    final word (2.26-2.45 s): start 262 Hz, lowest 182 Hz, end 182 Hz; start -> end -6.3 semitones, lowest -> end +0.0 semitones
+  question : 3.47-4.48 s, F0 mean 254 Hz, min 184, max 390 Hz (range 13.0 semitones)
+    final word (4.15-4.48 s): start 213 Hz, lowest 184 Hz, end 340 Hz; start -> end +8.1 semitones, lowest -> end +10.7 semitones
+
+Task 5: white noise (SNR over speech frames, seed 0); raw trackers vs pyin on the clean sentence
+  samples used for the speech power: 34 % of the file
+  speech frames ([(1.07, 2.49), (3.26, 4.5)] s): 268; clean pyin voiced inside speech: 190, outside speech: 52
+  FOUND = frames inside speech that are voiced for the tracker AND for clean pyin; F0 errors are on FOUND frames
+  SNR     method  voiced-in-speech  FOUND  missed  false-voiced  voiced-nonspeech  MAE(Hz)  MAE clean  octave  other>20%
+  clean   ACF                 199    174      16            25                 0      7.1        3.9       0          3
+  clean   AMDF                166    157      33             9                 0      6.7        3.7       2          0
+  20 dB   ACF                 195    170      20            25                 0      8.0        4.0       1          2
+  20 dB   AMDF                152    144      46             8                 0      6.7        3.4       2          0
+  10 dB   ACF                 175    154      36            21                 0      6.3        3.6       0          2
+  10 dB   AMDF                 94     92      98             2                 0     10.2        2.5       4          0
+  0 dB    ACF                 113     99      91            14                 0      4.7        2.6       0          1
+  0 dB    AMDF                 12     12     178             0                 0     42.2        2.1       2          0
+  example frame clean : ACF peak r = 0.87 at 211 Hz; AMDF null depth = 0.05 at 211 Hz
+  example frame 20 dB : ACF peak r = 0.86 at 211 Hz; AMDF null depth = 0.11 at 211 Hz
+  example frame 10 dB : ACF peak r = 0.78 at 211 Hz; AMDF null depth = 0.27 at 211 Hz
+  example frame 0 dB  : ACF peak r = 0.40 at 211 Hz; AMDF null depth = 0.65 at 211 Hz

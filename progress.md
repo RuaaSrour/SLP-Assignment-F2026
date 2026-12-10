@@ -58,7 +58,7 @@ Left
 ## Part 4: Pitch (F0) estimation (20 pts), Rua, branch rua
 Done (09/12/2026)
 - part4/part4_pitch.py Task 1: ACF (starter acf_pitch steps, range 100-600 Hz = lags 27-160 inclusive, so 100-593 Hz, th 0.3) + AMDF (lecture 8, th 0.4), 40 ms rectangular frames, 10 ms hop,
-  energy gate -35 dB re loudest frame (room hum/whistle in pauses reaches -36.3 dB). -> figures/fig8_part4_f0_tracks.png, part4/part4_results.txt
+  energy gate -35 dB re loudest frame (loudest frame without speech: -36.0 dB, click at 2.52 s). -> figures/fig8_part4_f0_tracks.png, part4/part4_results.txt
 - Results: ACF 199 voiced frames, AMDF 166; on common frames mean difference 0.6 Hz, 2 octave disagreements. Report section 4.1 + reflection notes written.
 - Task 2: medfilt 3 and 5 frames (zeros included); 5 used. ACF jumps > 20 %: 9 -> 3; AMDF octave pair at 1.29-1.30 s fixed (5 only);
   ACF error run at 3.42-3.46 s (about 571 Hz) stays. -> figures/fig9_part4_median.png, report 4.2, reflection note.
@@ -66,11 +66,18 @@ Done (09/12/2026)
 - Task 3 (vs librosa.pyin, 100-600 Hz, 1024-sample frames, shifted 2 frames): MAE ACF 7.1 -> 5.2 Hz (median), AMDF 6.7 -> 3.2 Hz;
   octave errors ACF 0 (but 3 other gross errors: 2 at ratio 1.5-1.6 at 3.45-3.46 s, 1 at 3.53 s), AMDF 2 -> 0; pyin calls 52 no-speech frames voiced (room sounds).
   -> figures/fig10_part4_reference.png, report 4.3 + Table 2, reflection notes.
+- Task 4: split at the longest unvoiced gap (pause 2.45-3.42 s); known ACF error 3.42-3.46 s left out (ERROR_SPANS).
+  Statement mean 247 Hz, car 262 -> 182 Hz (-6.3 st); question mean 254 Hz, car 213 -> 184 -> 340 Hz (+10.7 st from lowest).
+  -> figures/fig11_part4_intonation.png, report 4.4 + Table 3, reflection note.
+- Task 5: white noise (seed 0), SNR over speech frames (34 % of file), raw trackers vs clean pyin.
+  Speech spans checked by hand: 1.07-2.49 s, 3.26-4.50 s (SPEECH_SPANS, replaces NOISE_SPANS everywhere; gate check now -36.0 dB at 2.52 s).
+  FOUND = voiced for tracker and clean pyin inside speech: ACF 174/170/154/99, AMDF 157/144/92/12 (clean/20/10/0 dB); 0 tracker-voiced frames outside speech.
+  AMDF degrades first (noise fills the null).
+  -> figures/fig12_part4_noise.png, report 4.5 + Table 4, reflection note.
 - Figure numbers 8+ for Part 4 are provisional (Part 3 may need 6-7): renumber when the report is merged.
 
 Left
 - Task 3 still to add: compare my voicing with Aya's outputs/vuv_sentence.npy (Part 2 classifier) when she delivers it (PLAN dependency 3)
-- Task 4: statement vs question contour; Task 5: white noise at 20, 10, 0 dB SNR
 
 ## Part 3, 5, 6
 Not started.

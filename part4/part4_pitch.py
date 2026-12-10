@@ -8,9 +8,12 @@ Task 2: median smoothing of both tracks (3 and 5 frames) and its effect.
         The smoothed ACF track is saved for Part 3 (outputs/f0_sentence.npy).
 Task 3: comparison with the reference librosa.pyin on the same frames: mean absolute error on
         voiced frames, octave errors and voicing errors, before and after smoothing.
+Task 4: F0 contour of the statement vs. the question (smoothed ACF track) and the intonation difference.
+Task 5: stress test: white noise at 20, 10 and 0 dB SNR; which estimator degrades first.
 
 Run from the project folder:  python part4/part4_pitch.py
 Outputs: figures/fig8_part4_f0_tracks.png, figures/fig9_part4_median.png, figures/fig10_part4_reference.png,
+         figures/fig11_part4_intonation.png, figures/fig12_part4_noise.png,
          part4/part4_results.txt, outputs/f0_sentence.npy
 """
 import sys                                        # lets Python find common.py in the project folder
@@ -32,6 +35,8 @@ SENT_PATH = ROOT / 'recordings' / 'sentence.wav'  # statement + question
 FIG_PATH = ROOT / 'figures' / 'fig8_part4_f0_tracks.png'  # figure of Task 1
 FIG2_PATH = ROOT / 'figures' / 'fig9_part4_median.png'    # figure of Task 2
 FIG3_PATH = ROOT / 'figures' / 'fig10_part4_reference.png'  # figure of Task 3
+FIG4_PATH = ROOT / 'figures' / 'fig11_part4_intonation.png'  # figure of Task 4
+FIG5_PATH = ROOT / 'figures' / 'fig12_part4_noise.png'       # figure of Task 5
 F0_PATH = ROOT / F0_FILE                          # outputs/f0_sentence.npy, read by Part 3
 OUT_TXT = ROOT / 'part4' / 'part4_results.txt'    # numbers for the report
 
@@ -42,13 +47,18 @@ ACF_TH = 0.3               # ACF voicing threshold: the starter-code value
 AMDF_TH = 0.4              # AMDF voicing threshold: deepest null must be below 40 % of the AMDF maximum
 GATE_DB = -35              # frames weaker than this (dB re loudest frame) = silence: room sounds reach about -36 dB
 EXAMPLE_T = 1.60           # time in s of the voiced frame shown in panels (a) and (b)
-NOISE_SPANS = [(0.0, 1.0), (2.6, 3.2), (4.7, 8.0)]  # times in s with no speech (start, pause, end)
+SPEECH_SPANS = [(1.07, 2.49), (3.26, 4.50)]  # statement, question in s: start of /sh/ to end of voicing in car
+                                             # (checked on the waveform and a wideband spectrogram)
 MED_SIZES = (3, 5)         # median filter lengths in frames (PDF: 3 to 5)
 MED_K = 5                  # the length used from now on: removes errors up to 2 frames (20 ms) long
 JUMP = 0.2                 # a change of more than 20 % between two neighbouring voiced frames = a jump
 OCT_HI, OCT_LO = 1.8, 0.55 # estimate / reference above 1.8 (about x2) or below 0.55 (about x1/2) = octave error
 GROSS = 0.2                # other errors of more than 20 % (not octave) are counted separately
 REF_FRAME = 1024           # pyin frame length in samples (64 ms): pyin needs long frames to search down to 100 Hz
+ERROR_SPANS = [(3.42, 3.46)]  # known ACF error (571-593 Hz, true F0 about 390 Hz, see 4.1-4.3): left out of Task 4 numbers
+WORD_GAP = 3               # a gap of more than 3 frames (30 ms) without F0 starts a new voiced stretch
+SNRS = [20, 10, 0]         # noise levels in dB (PDF)
+SEED = 0                   # fixed random seed: the same noise every time the script runs
 
 
 # ------------------------------------------------------------------------------
@@ -79,6 +89,13 @@ def acf_pitch_lags(frame, thresh=ACF_TH):
     r = acf_curve(frame)                          # the starter acf_pitch() steps, but with exact lag bounds:
     lag = MIN_LAG + np.argmax(r[MIN_LAG:MAX_LAG + 1])  # highest peak for lags 27 ... 160 (both included)
     return SR / lag if r[lag] > thresh else 0.0   # F0 in Hz (0 = unvoiced), always between 100 and 593 Hz
+
+
+def in_speech(times, margin=0.0):
+    mask = np.zeros(len(times), dtype=bool)       # one value per frame
+    for a, b in SPEECH_SPANS:                     # statement and question
+        mask |= (times >= a - margin) & (times <= b + margin)  # frame centre inside the span (+ margin)
+    return mask                                   # True = speech frame
 
 
 # ------------------------------------------------------------------------------
@@ -197,7 +214,8 @@ def plot_task3(times, ref, ref_voiced, tracks):
     rows = [('pyin', ref_voiced)] + [(name, f0 > 0) for name, f0 in tracks]                    # voicing of each tool
     for y, (name, v) in enumerate(rows):                                                       # one row per tool
         ax2.fill_between(times, y - 0.35, y + 0.35, where=v, color='0.3', step='mid')          # dark = voiced
-    for a, b in NOISE_SPANS:                                                                   # no-speech times
+    edges = [0.0] + [t for span in SPEECH_SPANS for t in span] + [times[-1]]                   # 0, start, end, ..., file end
+    for a, b in zip(edges[::2], edges[1::2]):                                                  # the parts between speech
         ax2.axvspan(a, b, color='gold', alpha=0.3)                                             # yellow background
     ax2.set_yticks(range(len(rows))); ax2.set_yticklabels([r[0] for r in rows])                # tool names
     ax2.set_xlim(0, times[-1]); ax2.set_xlabel('Time (s)')                                     # whole file
@@ -205,6 +223,109 @@ def plot_task3(times, ref, ref_voiced, tracks):
     fig.tight_layout()                                                                         # no overlapping labels
     fig.savefig(FIG3_PATH, dpi=150)                                                            # save as PNG
     plt.close(fig)                                                                             # free memory
+
+
+# ------------------------------------------------------------------------------
+# Task 4: statement vs. question
+# ------------------------------------------------------------------------------
+def split_utterances(f0):
+    voiced = np.where(f0 > 0)[0]                  # indices of voiced frames
+    gap = np.argmax(np.diff(voiced))              # the longest gap between two voiced frames = the pause
+    return voiced[:gap + 1], voiced[gap + 1:]     # frames of the statement, frames of the question
+
+
+def semitones(f_from, f_to):
+    return 12 * np.log2(f_to / f_from)            # pitch change in semitones (12 semitones = double F0)
+
+
+def describe(name, idx, f0, times):
+    f = f0[idx]                                   # F0 values of this utterance (Hz)
+    stretches = np.split(idx, np.where(np.diff(idx) > WORD_GAP)[0] + 1)  # voiced stretches (words or parts)
+    last = f0[stretches[-1]]                      # F0 of the last stretch = the final word "car"
+    low = np.argmin(last)                         # lowest point of the final word
+    return [f'  {name}: {times[idx[0]]:.2f}-{times[idx[-1]]:.2f} s, F0 mean {f.mean():.0f} Hz, '
+            f'min {f.min():.0f}, max {f.max():.0f} Hz (range {semitones(f.min(), f.max()):.1f} semitones)',
+            f'    final word ({times[stretches[-1][0]]:.2f}-{times[stretches[-1][-1]]:.2f} s): start {last[0]:.0f} Hz, '
+            f'lowest {last[low]:.0f} Hz, end {last[-1]:.0f} Hz; '
+            f'start -> end {semitones(last[0], last[-1]):+.1f} semitones, lowest -> end {semitones(last[low], last[-1]):+.1f} semitones']
+
+
+def plot_task4(times, f0, statement, question, bad):
+    fig, ax = plt.subplots(figsize=(10, 5))                       # one panel
+    for name, idx, c in (('statement "She bought the red car."', statement, 'tab:blue'),
+                         ('question "She bought the red car?"', question, 'tab:red')):
+        rng = np.arange(idx[0], idx[-1] + 1)                      # every frame from first to last voiced one
+        t = times[rng] - times[idx[0]]                            # time from the start of this utterance
+        good = (f0[rng] > 0) & ~bad[rng]                          # voiced and not a known error
+        ax.plot(t, np.where(good, f0[rng], np.nan), 'o-', ms=3, lw=1, color=c, label=name)  # NaN = gap in the line
+        err = bad[rng] & (f0[rng] > 0)                            # known error frames
+        if np.any(err):                                           # shown in grey
+            ax.plot(t[err], f0[rng][err], 'x', ms=6, color='0.5', label='known ACF error (true F0 about 390 Hz)')
+    ax.set_xlabel('Time from the start of each utterance (s)')    # x axis
+    ax.set_ylabel('F0 (Hz)'); ax.set_ylim(150, 620)               # y axis
+    ax.set_title(f'F0 contours of the statement and the question (ACF, median {MED_K})')  # title
+    ax.grid(alpha=0.3); ax.legend(fontsize=8, loc='upper right') # grid and legend
+    fig.tight_layout()                                            # no overlapping labels
+    fig.savefig(FIG4_PATH, dpi=150)                               # save as PNG
+    plt.close(fig)                                                # free memory
+
+
+# ------------------------------------------------------------------------------
+# Task 5: white noise stress test
+# ------------------------------------------------------------------------------
+def add_noise(x, speech, snr_db, noise):
+    p_speech = np.mean(x[speech] ** 2)             # power of the speech samples (pauses left out)
+    p_noise = p_speech / 10 ** (snr_db / 10)       # noise power for this SNR: SNR = 10 log10(Ps / Pn)
+    return x + noise * np.sqrt(p_noise)            # noise has power 1, so scale it by sqrt(Pn)
+
+
+def run_trackers(y):
+    frames = frame_signal(y, PITCH_FRAME_MS, HOP_MS, 'boxcar')  # same frames as for the clean signal
+    ste, _ = short_time_features(frames)                       # short-time energy
+    energy_db = 10 * np.log10(ste / ste.max() + 1e-12)         # dB re the loudest frame
+    return frames, track(frames, energy_db)                    # frames, (ACF F0, AMDF F0) without smoothing
+
+
+def speech_counts(f0, ref, ref_voiced, speech):
+    v = f0 > 0                                                    # tracker says voiced
+    err = compare(f0[speech], ref[speech], ref_voiced[speech], np.zeros(speech.sum(), dtype=bool))  # errors, speech only
+    return {'voiced_speech': int(np.sum(v & speech)),             # 1. tracker voiced inside speech
+            'found': int(np.sum(v & ref_voiced & speech)),        # 2. FOUND: tracker and clean pyin voiced, inside speech
+            'missed': int(np.sum(~v & ref_voiced & speech)),      # 3. pyin voiced, tracker not, inside speech
+            'false': int(np.sum(v & ~ref_voiced & speech)),       # 4. tracker voiced, pyin not, inside speech
+            'voiced_nonspeech': int(np.sum(v & ~speech)),         # 5. tracker voiced outside speech
+            'mae': err['mae'], 'mae_clean': err['mae_clean'],     # F0 errors on the FOUND frames
+            'octave': err['octave'], 'gross': err['gross']}
+
+
+def plot_task5(curves, results):
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8))            # four panels
+    lags_ms = np.arange(MAX_LAG + 1) / SR * 1000               # lag axis in ms
+    for label, (r, d) in curves.items():                       # one line per noise level
+        axes[0, 0].plot(lags_ms, r, label=label)               # ACF of the example frame
+        axes[0, 1].plot(lags_ms, d / d[MIN_LAG:].max(), label=label)  # AMDF, scaled like the voicing test
+    axes[0, 0].axhline(ACF_TH, color='k', lw=0.8, ls=':')      # ACF voicing threshold (peak above = voiced)
+    axes[0, 1].axhline(AMDF_TH, color='k', lw=0.8, ls=':')     # AMDF voicing threshold (null below = voiced)
+    axes[0, 0].set_title(f'(a) ACF of the frame at {EXAMPLE_T:.2f} s'); axes[0, 0].set_ylabel('Normalised ACF r(k)')
+    axes[0, 1].set_title(f'(b) AMDF of the same frame'); axes[0, 1].set_ylabel('AMDF D(k) / max in searched range')
+    for ax in axes[0]:                                         # the two top panels
+        ax.axvspan(MIN_LAG / SR * 1000, MAX_LAG / SR * 1000, color='0.9')  # searched lags
+        ax.set_xlabel('Lag (ms)'); ax.legend(fontsize=8)       # axis label and legend
+    labels = list(results)                                     # 'clean', '20 dB', '10 dB', '0 dB'
+    for name, m, c in (('ACF', 'o-', 'tab:blue'), ('AMDF', 's-', 'tab:green')):  # one line per method
+        axes[1, 0].plot(labels, [results[s][name]['found'] for s in labels], m, color=c, label=f'{name}: FOUND')
+        axes[1, 0].plot(labels, [results[s][name]['voiced_speech'] for s in labels], m[0] + '--', color=c, mfc='none',
+                        label=f'{name}: all voiced in speech')
+        axes[1, 1].plot(labels, [results[s][name]['octave'] + results[s][name]['gross'] for s in labels], m, color=c, label=name)
+    axes[1, 0].set_title('(c) FOUND = voiced for tracker and clean pyin, inside speech', fontsize=10)
+    axes[1, 0].set_ylabel('Frames')                            # y label
+    axes[1, 1].set_title('(d) Octave + other gross errors (> 20 %) in FOUND frames', fontsize=10)
+    axes[1, 1].set_ylabel('Frames')                            # y label
+    for ax in axes[1]:                                         # the two bottom panels
+        ax.set_xlabel('Noise level (SNR)'); ax.grid(alpha=0.3); ax.legend(fontsize=8)
+    fig.tight_layout()                                         # no overlapping labels
+    fig.savefig(FIG5_PATH, dpi=150)                            # save as PNG
+    plt.close(fig)                                             # free memory
 
 
 # ------------------------------------------------------------------------------
@@ -225,7 +346,9 @@ if __name__ == '__main__':
     starter[energy_db < GATE_DB] = 0.0                         # same energy gate
     both = (f0_acf > 0) & (starter > 0)                        # voiced in both versions
     changed = np.abs(starter[both] / f0_acf[both] - 1) > 0.2   # starter range gives a different F0 (more than 20 %)
-    noise_db = max(energy_db[(times >= a) & (times <= b)].max() for a, b in NOISE_SPANS)  # loudest no-speech frame
+    speech_frames = in_speech(times)                           # frame centre inside the statement or the question
+    far = ~in_speech(times, margin=N / 2 / SR)                 # frames with no speech sample at all (40 ms frames)
+    noise_db = energy_db[far].max()                            # loudest frame with no speech
     k = int(round((EXAMPLE_T - times[0]) / (HOP_MS / 1000)))   # index of the example frame
     v1, v2 = f0_acf > 0, f0_amdf > 0                           # voiced frames of each method
     vb = v1 & v2                                               # voiced for both methods
@@ -265,9 +388,7 @@ if __name__ == '__main__':
     lines.append(f'  saved {F0_FILE}: 2 rows (time in s, smoothed ACF F0 in Hz, 0 = unvoiced), {len(times)} frames')
 
     ref, ref_voiced = reference(x, len(frames))                # Task 3: reference F0 and voicing
-    no_speech = np.zeros(len(times), dtype=bool)               # True where nobody speaks
-    for a, b in NOISE_SPANS:                                   # start, pause, end
-        no_speech |= (times >= a) & (times <= b)               # mark those frames
+    no_speech = ~speech_frames                                 # True where nobody speaks
     lines += ['', f'Task 3: comparison with librosa.pyin ({FMIN}-{FMAX} Hz, {REF_FRAME}-sample frames, same 10 ms frame times)',
               f'  pyin voiced frames: {ref_voiced.sum()} (of which {np.sum(ref_voiced & no_speech)} where nobody speaks)',
               '  tracker          compared  MAE(Hz)  MAE clean(Hz)  octave  other>20%  false voiced  missed voiced (no speech)']
@@ -278,6 +399,48 @@ if __name__ == '__main__':
                      f'{s["gross"]:9d}  {s["false_v"]:12d}  {s["missed_v"]:6d} ({s["missed_nospeech"]})')
     plot_task3(times, ref, ref_voiced, [('ACF', smoothed['ACF', MED_K]), ('AMDF', smoothed['AMDF', MED_K])])
 
+    f0 = smoothed['ACF', MED_K]                                # Task 4 uses the smoothed ACF track
+    bad = np.zeros(len(times), dtype=bool)                     # known error frames
+    for a, b in ERROR_SPANS:                                   # 3.42-3.46 s
+        bad |= (times >= a - 0.001) & (times <= b + 0.001)     # mark them (0.001 s against rounding)
+    statement, question = split_utterances(f0)                 # split at the pause
+    lines += ['', f'Task 4: statement vs question (ACF median {MED_K}; frames {ERROR_SPANS} left out as known errors)',
+              f'  pause: {times[statement[-1]]:.2f}-{times[question[0]]:.2f} s']
+    lines += describe('statement', statement[~bad[statement]], f0, times)  # numbers of the statement
+    lines += describe('question ', question[~bad[question]], f0, times)    # numbers of the question
+    plot_task4(times, f0, statement, question, bad)            # Task 4 figure
+
+    speech = np.zeros(len(x), dtype=bool)                      # True for samples inside speech frames
+    for i in np.where(energy_db >= GATE_DB)[0]:                # frames above the gate in the clean signal
+        speech[i * (N // 4):i * (N // 4) + N] = True           # hop = N/4 = 160 samples
+    noise = np.random.default_rng(SEED).standard_normal(len(x))  # white noise, power 1
+    results = {'clean': {'ACF': speech_counts(f0_acf, ref, ref_voiced, speech_frames),    # clean = reference row
+                         'AMDF': speech_counts(f0_amdf, ref, ref_voiced, speech_frames)}}
+    curves = {'clean': (acf_curve(frames[k])[:MAX_LAG + 1], amdf_curve(frames[k], MAX_LAG))}  # example frame
+    for snr in SNRS:                                           # 20, 10, 0 dB
+        y = add_noise(x, speech, snr, noise)                   # noisy sentence
+        noisy_frames, (n_acf, n_amdf) = run_trackers(y)        # both trackers, as before (no smoothing)
+        results[f'{snr} dB'] = {'ACF': speech_counts(n_acf, ref, ref_voiced, speech_frames),   # against clean pyin
+                                'AMDF': speech_counts(n_amdf, ref, ref_voiced, speech_frames)}
+        curves[f'{snr} dB'] = (acf_curve(noisy_frames[k])[:MAX_LAG + 1], amdf_curve(noisy_frames[k], MAX_LAG))
+    lines += ['', f'Task 5: white noise (SNR over speech frames, seed {SEED}); raw trackers vs pyin on the clean sentence',
+              f'  samples used for the speech power: {speech.mean() * 100:.0f} % of the file',
+              f'  speech frames ({SPEECH_SPANS} s): {speech_frames.sum()}; clean pyin voiced inside speech: '
+              f'{np.sum(ref_voiced & speech_frames)}, outside speech: {np.sum(ref_voiced & ~speech_frames)}',
+              '  FOUND = frames inside speech that are voiced for the tracker AND for clean pyin; F0 errors are on FOUND frames',
+              '  SNR     method  voiced-in-speech  FOUND  missed  false-voiced  voiced-nonspeech  MAE(Hz)  MAE clean  octave  other>20%']
+    for s, res in results.items():                             # each noise level
+        for name in ('ACF', 'AMDF'):                           # each method
+            c = res[name]                                      # its numbers
+            lines.append(f'  {s:6s}  {name:5s}  {c["voiced_speech"]:16d}  {c["found"]:5d}  {c["missed"]:6d}  {c["false"]:12d}  '
+                         f'{c["voiced_nonspeech"]:16d}  {c["mae"]:7.1f}  {c["mae_clean"]:9.1f}  {c["octave"]:6d}  {c["gross"]:9d}')
+    for s, (rr, dd) in curves.items():                         # example frame at each noise level
+        lag_r = MIN_LAG + np.argmax(rr[MIN_LAG:])              # ACF peak lag
+        lag_d = MIN_LAG + np.argmin(dd[MIN_LAG:])              # AMDF null lag
+        lines.append(f'  example frame {s:6s}: ACF peak r = {rr[lag_r]:.2f} at {SR / lag_r:.0f} Hz; '
+                     f'AMDF null depth = {dd[lag_d] / dd[MIN_LAG:].max():.2f} at {SR / lag_d:.0f} Hz')
+    plot_task5(curves, results)                                # Task 5 figure
+
     OUT_TXT.write_text('\n'.join(lines) + '\n', encoding='utf-8')  # save the numbers
     print('\n'.join(lines))                                    # and show them
-    print('Saved', FIG_PATH, FIG2_PATH, FIG3_PATH)             # where the figures are
+    print('Saved', FIG_PATH, FIG2_PATH, FIG3_PATH, FIG4_PATH, FIG5_PATH)  # where the figures are
