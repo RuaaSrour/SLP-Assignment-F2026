@@ -55,7 +55,24 @@ Left
 - Run part2_short_time.py; check SIL_DB (-45 dB) on the energy plot; find where the rule fails (voiced fricative /ð/ in "the", bursts, transitions, weak voicing)
 - Write Part 2 section in report.md (figures, captions, numbers, discussion); add reflection notes
 
-## Part 3 to Part 6
+## Part 4: Pitch (F0) estimation (20 pts), Rua, branch rua
+Done (09/12/2026)
+- part4/part4_pitch.py Task 1: ACF (starter acf_pitch steps, range 100-600 Hz = lags 27-160 inclusive, so 100-593 Hz, th 0.3) + AMDF (lecture 8, th 0.4), 40 ms rectangular frames, 10 ms hop,
+  energy gate -35 dB re loudest frame (room hum/whistle in pauses reaches -36.3 dB). -> figures/fig8_part4_f0_tracks.png, part4/part4_results.txt
+- Results: ACF 199 voiced frames, AMDF 166; on common frames mean difference 0.6 Hz, 2 octave disagreements. Report section 4.1 + reflection notes written.
+- Task 2: medfilt 3 and 5 frames (zeros included); 5 used. ACF jumps > 20 %: 9 -> 3; AMDF octave pair at 1.29-1.30 s fixed (5 only);
+  ACF error run at 3.42-3.46 s (about 571 Hz) stays. -> figures/fig9_part4_median.png, report 4.2, reflection note.
+- outputs/f0_sentence.npy saved: array of shape (2, 797); row 0 = frame centre time in s, row 1 = smoothed ACF F0 in Hz (0 = unvoiced).
+- Task 3 (vs librosa.pyin, 100-600 Hz, 1024-sample frames, shifted 2 frames): MAE ACF 7.1 -> 5.2 Hz (median), AMDF 6.7 -> 3.2 Hz;
+  octave errors ACF 0 (but 3 other gross errors: 2 at ratio 1.5-1.6 at 3.45-3.46 s, 1 at 3.53 s), AMDF 2 -> 0; pyin calls 52 no-speech frames voiced (room sounds).
+  -> figures/fig10_part4_reference.png, report 4.3 + Table 2, reflection notes.
+- Figure numbers 8+ for Part 4 are provisional (Part 3 may need 6-7): renumber when the report is merged.
+
+Left
+- Task 3 still to add: compare my voicing with Aya's outputs/vuv_sentence.npy (Part 2 classifier) when she delivers it (PLAN dependency 3)
+- Task 4: statement vs question contour; Task 5: white noise at 20, 10, 0 dB SNR
+
+## Part 3, 5, 6
 Not started.
 
 ## End

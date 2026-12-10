@@ -24,14 +24,14 @@
 - [ ] آية تبدأ تجمع 3–5 مستمعين لـ Part 6
 
 ### اليوم 2 – بالتوازي
-- رُعى: [ ] Part 1 كامل · [ ] Part 4.1 (ACF + AMDF/cepstrum) · [ ] Part 4.2 (median)
+- رُعى: [ ] Part 1 كامل · [x] Part 4.1 (ACF + AMDF/cepstrum) · [x] Part 4.2 (median)
 - آية: [ ] Part 2 كامل · [ ] Part 3.1 (wideband + narrowband)
 - **آخر اليوم – تبادل:**
   - [ ] رُعى ← آية: `outputs/f0_sentence.npy` (للـ harmonics في Part 3)
   - [ ] آية ← رُعى: `outputs/vuv_sentence.npy` (لمقارنة الـ voicing في Part 4.3)
 
 ### اليوم 3 – بالتوازي
-- رُعى: [ ] Part 4.3–4.5 · [ ] Part 5 كامل (الـ synthesis بالـ F0 من Part 4)
+- رُعى: [ ] Part 4.3–4.5 (4.3 مع pyin: خلص، ناقص مقارنة الـ voicing مع vuv_sentence.npy تبع آية) · [ ] Part 5 كامل (الـ synthesis بالـ F0 من Part 4)
 - آية: [ ] Part 3.2–3.3 · [ ] Part 6 A + B
 
 ### اليوم 4 – مع بعض
