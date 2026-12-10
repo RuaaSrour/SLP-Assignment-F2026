@@ -1,0 +1,274 @@
+"""
+Part 4 - Pitch (F0) estimation
+
+Task 1: autocorrelation (ACF) pitch tracker over the whole sentence.wav (40 ms frames, 10 ms hop),
+        built on acf_pitch() from the starter code, and a second estimator: AMDF (lecture 8).
+Task 2: median smoothing of both tracks (3 and 5 frames) and its effect.
+        The smoothed ACF track is saved for Part 3 (outputs/f0_sentence.npy).
+Task 3: comparison with the reference librosa.pyin on the same frames: mean absolute error on
+        voiced frames, octave errors and voicing errors, before and after smoothing.
+
+Run from the project folder:  python part4/part4_pitch.py
+Outputs: figures/fig8_part4_f0_tracks.png, figures/fig9_part4_median.png, figures/fig10_part4_reference.png,
+         part4/part4_results.txt, outputs/f0_sentence.npy
+"""
+import sys                                        # lets Python find common.py in the project folder
+from pathlib import Path                          # builds file paths that work on any computer
+import numpy as np                                # arrays and maths
+import librosa                                    # librosa.pyin = reference F0 tracker
+import matplotlib.pyplot as plt                   # plotting
+from scipy.signal import medfilt                  # median filter
+
+ROOT = Path(__file__).resolve().parent.parent     # project folder (the folder above part4/)
+sys.path.append(str(ROOT))                        # so that "import common" works
+from common import (load, frame_signal, short_time_features, acf_pitch, plot_spec,  # starter code
+                    SR, HOP_MS, PITCH_FRAME_MS, F0_FILE)                              # shared constants
+
+# ------------------------------------------------------------------------------
+# Settings (each value is justified in the report)
+# ------------------------------------------------------------------------------
+SENT_PATH = ROOT / 'recordings' / 'sentence.wav'  # statement + question
+FIG_PATH = ROOT / 'figures' / 'fig8_part4_f0_tracks.png'  # figure of Task 1
+FIG2_PATH = ROOT / 'figures' / 'fig9_part4_median.png'    # figure of Task 2
+FIG3_PATH = ROOT / 'figures' / 'fig10_part4_reference.png'  # figure of Task 3
+F0_PATH = ROOT / F0_FILE                          # outputs/f0_sentence.npy, read by Part 3
+OUT_TXT = ROOT / 'part4' / 'part4_results.txt'    # numbers for the report
+
+FMIN, FMAX = 100, 600      # F0 search range in Hz (lags 26-159 samples = 100-615 Hz): my sentence goes from about 180 to 510 Hz
+ACF_TH = 0.3               # ACF voicing threshold: the starter-code value
+AMDF_TH = 0.4              # AMDF voicing threshold: deepest null must be below 40 % of the AMDF maximum
+GATE_DB = -35              # frames weaker than this (dB re loudest frame) = silence: room sounds reach about -36 dB
+EXAMPLE_T = 1.60           # time in s of the voiced frame shown in panels (a) and (b)
+NOISE_SPANS = [(0.0, 1.0), (2.6, 3.2), (4.7, 8.0)]  # times in s with no speech (start, pause, end)
+MED_SIZES = (3, 5)         # median filter lengths in frames (PDF: 3 to 5)
+MED_K = 5                  # the length used from now on: removes errors up to 2 frames (20 ms) long
+JUMP = 0.2                 # a change of more than 20 % between two neighbouring voiced frames = a jump
+OCT_HI, OCT_LO = 1.8, 0.55 # estimate / reference above 1.8 (about x2) or below 0.55 (about x1/2) = octave error
+GROSS = 0.2                # other errors of more than 20 % (not octave) are counted separately
+REF_FRAME = 1024           # pyin frame length in samples (64 ms): pyin needs long frames to search down to 100 Hz
+
+
+# ------------------------------------------------------------------------------
+# Second estimator: AMDF (lecture 8: D(k) = 1/N * sum |s[n] - s[n+k]|)
+# ------------------------------------------------------------------------------
+def amdf_curve(frame, max_lag):
+    frame = frame - frame.mean()                  # remove the DC offset (as in acf_pitch)
+    N = len(frame)                                # frame length in samples (640)
+    return np.array([np.mean(np.abs(frame[:N - k] - frame[k:]))  # mean difference between the frame
+                     for k in range(max_lag + 1)])                 # and itself shifted by k samples
+
+
+def amdf_pitch(frame, fmin=FMIN, fmax=FMAX, thresh=AMDF_TH):
+    lo, hi = int(SR / fmax), int(SR / fmin)       # lag range in samples (26 to 160)
+    d = amdf_curve(frame, hi)                     # D(k) for k = 0 ... hi
+    lag = lo + np.argmin(d[lo:hi])                # lag of the deepest null = one period
+    depth = d[lag] / (np.max(d[lo:hi]) + 1e-12)   # null depth: near 0 for a periodic frame, near 1 for noise
+    return SR / lag if depth < thresh else 0.0    # F0 in Hz (0 = unvoiced)
+
+
+def acf_curve(frame):
+    frame = frame - frame.mean()                                  # same steps as acf_pitch() in the starter code
+    r = np.correlate(frame, frame, mode='full')[len(frame) - 1:]  # autocorrelation for lags 0, 1, 2, ...
+    return r / (r[0] + 1e-12)                                     # normalise so r[0] = 1
+
+
+# ------------------------------------------------------------------------------
+# Task 1: track F0 over the whole sentence
+# ------------------------------------------------------------------------------
+def track(frames, energy_db):
+    f0_acf = np.array([acf_pitch(f, FMIN, FMAX, ACF_TH) for f in frames])  # starter ACF on every frame
+    f0_amdf = np.array([amdf_pitch(f) for f in frames])                    # AMDF on every frame
+    silent = energy_db < GATE_DB                                           # frames that are too weak
+    f0_acf[silent] = 0.0                                                   # silence = unvoiced
+    f0_amdf[silent] = 0.0                                                  # same rule for both methods
+    return f0_acf, f0_amdf
+
+
+def plot_task1(x, frames, times, f0_acf, f0_amdf):
+    k = int(round((EXAMPLE_T - times[0]) / (HOP_MS / 1000)))   # index of the example frame
+    lo, hi = int(SR / FMAX), int(SR / FMIN)                    # search range in samples
+    lags_ms = np.arange(hi + 1) / SR * 1000                    # lag axis in ms
+    r = acf_curve(frames[k])[:hi + 1]                          # ACF of the example frame
+    d = amdf_curve(frames[k], hi)                              # AMDF of the example frame
+    d = d / d.max()                                            # scale to 0..1 to plot it like the ACF
+
+    fig = plt.figure(figsize=(12, 8))                          # one figure, three panels
+    ax1 = fig.add_subplot(2, 2, 1)                             # (a) top left
+    ax1.plot(lags_ms, r, color='tab:blue')                     # ACF curve
+    ax1.axvspan(lo / SR * 1000, hi / SR * 1000, color='0.9')   # grey band = searched lags (100-600 Hz)
+    if f0_acf[k] > 0:                                          # mark the chosen period
+        ax1.axvline(1000 / f0_acf[k], color='red', ls='--', label=f'peak: T0 = {1000 / f0_acf[k]:.2f} ms, F0 = {f0_acf[k]:.0f} Hz')
+    ax1.axhline(ACF_TH, color='k', lw=0.8, ls=':', label=f'voicing threshold {ACF_TH}')  # threshold line
+    ax1.set_xlabel('Lag (ms)'); ax1.set_ylabel('Normalised ACF r(k)')                    # axis labels
+    ax1.set_title(f'(a) ACF of one frame at {times[k]:.2f} s')                           # panel title
+    ax1.legend(fontsize=8)                                                               # legend
+
+    ax2 = fig.add_subplot(2, 2, 2)                             # (b) top right
+    ax2.plot(lags_ms, d, color='tab:green')                    # AMDF curve
+    ax2.axvspan(lo / SR * 1000, hi / SR * 1000, color='0.9')   # searched lags
+    if f0_amdf[k] > 0:                                         # mark the chosen period
+        ax2.axvline(1000 / f0_amdf[k], color='red', ls='--', label=f'null: T0 = {1000 / f0_amdf[k]:.2f} ms, F0 = {f0_amdf[k]:.0f} Hz')
+    ax2.set_xlabel('Lag (ms)'); ax2.set_ylabel('AMDF D(k) / max')                        # axis labels
+    ax2.set_title(f'(b) AMDF of the same frame')                                         # panel title
+    ax2.legend(fontsize=8)                                                               # legend
+
+    ax3 = fig.add_subplot(2, 1, 2)                             # (c) bottom, full width
+    plot_spec(x, PITCH_FRAME_MS, '(c) F0 tracks on the narrowband spectrogram (40 ms window)')  # starter code
+    v1, v2 = f0_acf > 0, f0_amdf > 0                           # voiced frames of each method
+    ax3.plot(times[v1], f0_acf[v1], 'o', ms=3, color='cyan', label='ACF (starter, extended)')   # ACF track
+    ax3.plot(times[v2], f0_amdf[v2], 'x', ms=4, color='lime', label='AMDF')                     # AMDF track
+    ax3.set_ylim(0, 1000)                                      # F0 and first harmonics only
+    ax3.set_xlabel('Time (s)'); ax3.set_ylabel('Frequency (Hz)')  # axis labels
+    ax3.legend(loc='upper right', fontsize=8)                  # legend
+    fig.tight_layout()                                         # no overlapping labels
+    fig.savefig(FIG_PATH, dpi=150)                             # save as PNG
+    plt.close(fig)                                             # free memory
+
+
+# ------------------------------------------------------------------------------
+# Task 2: median smoothing
+# ------------------------------------------------------------------------------
+def count_jumps(f0):
+    a, b = f0[:-1], f0[1:]                        # each frame and the next one
+    both = (a > 0) & (b > 0)                      # both voiced
+    return int(np.sum(np.abs(b[both] / a[both] - 1) > JUMP))  # how many changes are bigger than 20 %
+
+
+def plot_task2(times, tracks):
+    fig, axes = plt.subplots(2, 1, figsize=(12, 7), sharex=True)  # one panel per method
+    for ax, letter, (name, raw, smooth) in zip(axes, 'ab', tracks):  # ACF on top, AMDF below
+        v, s = raw > 0, smooth > 0                                 # voiced frames before and after
+        ax.plot(times[v], raw[v], 'o', ms=5, mfc='none', color='0.5', label='raw')               # before
+        ax.plot(times[s], smooth[s], '.', ms=4, color='tab:red', label=f'median, {MED_K} frames')  # after
+        ax.set_ylabel('F0 (Hz)'); ax.set_ylim(100, 650)           # same scale in both panels
+        ax.set_title(f'({letter}) {name}')                         # panel title
+        ax.grid(alpha=0.3); ax.legend(loc='upper right', fontsize=8)  # grid and legend
+    axes[1].set_xlabel('Time (s)'); axes[1].set_xlim(1.0, 4.7)     # only the speech part
+    fig.tight_layout()                                             # no overlapping labels
+    fig.savefig(FIG2_PATH, dpi=150)                                # save as PNG
+    plt.close(fig)                                                 # free memory
+
+
+# ------------------------------------------------------------------------------
+# Task 3: comparison with the reference (librosa.pyin)
+# ------------------------------------------------------------------------------
+def reference(x, n_frames):
+    hop = int(SR * HOP_MS / 1000)                                  # 160 samples = 10 ms, as in my trackers
+    f0, voiced, _ = librosa.pyin(x, fmin=FMIN, fmax=FMAX, sr=SR,   # same F0 range as my trackers
+                                 frame_length=REF_FRAME, hop_length=hop)
+    shift = int(PITCH_FRAME_MS / 2 / HOP_MS)                       # pyin frame j is centred at j*10 ms, my frame i at
+    f0, voiced = f0[shift:shift + n_frames], voiced[shift:shift + n_frames]  # 20 ms + i*10 ms: shift by 2 frames
+    return np.nan_to_num(f0), voiced                               # unvoiced pyin frames: NaN -> 0
+
+
+def compare(f0, ref, ref_voiced, no_speech):
+    voiced = f0 > 0                                                # my voicing decision
+    both = voiced & ref_voiced                                     # voiced for me and for pyin
+    ratio = f0[both] / ref[both]                                   # my F0 / reference F0
+    octave = (ratio > OCT_HI) | (ratio < OCT_LO)                   # octave errors
+    gross = (np.abs(ratio - 1) > GROSS) & ~octave                  # other big errors
+    err = np.abs(f0[both] - ref[both])                             # absolute error in Hz
+    return {'compared': both.sum(),                                # frames used for the MAE
+            'mae': err.mean(),                                     # MAE on all common voiced frames
+            'mae_clean': err[~octave & ~gross].mean(),             # MAE without octave and other big errors
+            'octave': octave.sum(), 'gross': gross.sum(),          # error counts
+            'false_v': (voiced & ~ref_voiced).sum(),               # I say voiced, pyin says unvoiced
+            'missed_v': (~voiced & ref_voiced).sum(),              # pyin says voiced, I say unvoiced
+            'missed_nospeech': (~voiced & ref_voiced & no_speech).sum()}  # ... of which where nobody speaks
+
+
+def plot_task3(times, ref, ref_voiced, tracks):
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 7), gridspec_kw={'height_ratios': [3, 1]})  # two panels
+    ax1.plot(times, np.where(ref_voiced, ref, np.nan), 'k-', lw=2, label='pyin (reference)')  # reference line
+    for (name, f0), m, c in zip(tracks, ['.', 'x'], ['tab:red', 'tab:green']):                 # my two trackers
+        v = f0 > 0                                                                             # voiced frames
+        ax1.plot(times[v], f0[v], m, ms=4, color=c, label=f'{name}, median {MED_K}')           # my track
+    ax1.set_xlim(1.0, 4.7); ax1.set_ylim(100, 650)                                             # speech part only
+    ax1.set_ylabel('F0 (Hz)'); ax1.set_xlabel('Time (s)')                                      # axis labels
+    ax1.set_title('(a) F0 of the smoothed trackers vs. pyin'); ax1.grid(alpha=0.3); ax1.legend(fontsize=8)
+    rows = [('pyin', ref_voiced)] + [(name, f0 > 0) for name, f0 in tracks]                    # voicing of each tool
+    for y, (name, v) in enumerate(rows):                                                       # one row per tool
+        ax2.fill_between(times, y - 0.35, y + 0.35, where=v, color='0.3', step='mid')          # dark = voiced
+    for a, b in NOISE_SPANS:                                                                   # no-speech times
+        ax2.axvspan(a, b, color='gold', alpha=0.3)                                             # yellow background
+    ax2.set_yticks(range(len(rows))); ax2.set_yticklabels([r[0] for r in rows])                # tool names
+    ax2.set_xlim(0, times[-1]); ax2.set_xlabel('Time (s)')                                     # whole file
+    ax2.set_title('(b) Voiced frames (dark); yellow = no speech')                              # panel title
+    fig.tight_layout()                                                                         # no overlapping labels
+    fig.savefig(FIG3_PATH, dpi=150)                                                            # save as PNG
+    plt.close(fig)                                                                             # free memory
+
+
+# ------------------------------------------------------------------------------
+# Main
+# ------------------------------------------------------------------------------
+if __name__ == '__main__':
+    x = load(SENT_PATH)                                        # sentence, 16 kHz, peak = 1 (starter code)
+    frames = frame_signal(x, PITCH_FRAME_MS, HOP_MS, 'boxcar') # 40 ms frames every 10 ms, rectangular window
+    N = frames.shape[1]                                        # samples per frame (640)
+    times = (np.arange(len(frames)) * HOP_MS / 1000) + N / 2 / SR  # time of each frame centre in s
+    ste, _ = short_time_features(frames)                       # short-time energy (starter code)
+    energy_db = 10 * np.log10(ste / ste.max() + 1e-12)         # energy in dB re the loudest frame
+
+    f0_acf, f0_amdf = track(frames, energy_db)                 # Task 1: both trackers
+    plot_task1(x, frames, times, f0_acf, f0_amdf)              # Task 1 figure
+
+    starter = np.array([acf_pitch(f) for f in frames])        # the starter range 70-400 Hz, for comparison
+    starter[energy_db < GATE_DB] = 0.0                         # same energy gate
+    both = (f0_acf > 0) & (starter > 0)                        # voiced in both versions
+    changed = np.abs(starter[both] / f0_acf[both] - 1) > 0.2   # starter range gives a different F0 (more than 20 %)
+    noise_db = max(energy_db[(times >= a) & (times <= b)].max() for a, b in NOISE_SPANS)  # loudest no-speech frame
+    k = int(round((EXAMPLE_T - times[0]) / (HOP_MS / 1000)))   # index of the example frame
+    v1, v2 = f0_acf > 0, f0_amdf > 0                           # voiced frames of each method
+    vb = v1 & v2                                               # voiced for both methods
+    ratio = f0_amdf[vb] / f0_acf[vb]                           # AMDF / ACF on common frames
+    octave = (ratio > 1.8) | (ratio < 0.55)                    # one method jumped an octave
+
+    lines = ['Part 4 results (sentence.wav)', '',             # text for part4_results.txt
+             'Task 1: ACF and AMDF trackers (40 ms frames, 10 ms hop, rectangular window)',
+             f'  frames: {len(frames)}, F0 range {FMIN}-{FMAX} Hz, energy gate {GATE_DB} dB',
+             f'  loudest frame with no speech: {noise_db:.1f} dB re loudest frame',
+             f'  ACF : voiced frames {v1.sum()}, F0 {f0_acf[v1].min():.0f}-{f0_acf[v1].max():.0f} Hz, median {np.median(f0_acf[v1]):.0f} Hz',
+             f'  AMDF: voiced frames {v2.sum()}, F0 {f0_amdf[v2].min():.0f}-{f0_amdf[v2].max():.0f} Hz, median {np.median(f0_amdf[v2]):.0f} Hz',
+             f'  voiced in both: {vb.sum()} frames, mean |AMDF - ACF| = {np.mean(np.abs(f0_amdf[vb][~octave] - f0_acf[vb][~octave])):.1f} Hz '
+             f'(without {octave.sum()} octave disagreements)',
+             f'  voiced only by ACF: {(v1 & ~v2).sum()} frames, only by AMDF: {(v2 & ~v1).sum()} frames',
+             f'  starter range 70-400 Hz: {changed.sum()} of {both.sum()} frames get a different F0 (> 20 %)',
+             f'  example frame at {times[k]:.2f} s: ACF {f0_acf[k]:.0f} Hz, AMDF {f0_amdf[k]:.0f} Hz']
+
+    lines += ['', f'Task 2: median smoothing (a frame and its neighbours, unvoiced frames count as 0 Hz)']
+    smoothed = {}                                              # smoothed tracks, by method and length
+    for name, raw in (('ACF', f0_acf), ('AMDF', f0_amdf)):     # both methods
+        lines.append(f'  {name} raw     : voiced {np.sum(raw > 0)}, jumps > 20 % {count_jumps(raw)}')
+        for size in MED_SIZES:                                 # 3 and 5 frames
+            sm = medfilt(raw, size)                            # median of each frame and its neighbours
+            smoothed[name, size] = sm                          # keep it
+            lines.append(f'  {name} median {size}: voiced {np.sum(sm > 0)}, jumps > 20 % {count_jumps(sm)}, '
+                         f'frames changed {np.sum(sm != raw)}')
+    for t_err in (1.29, 1.30, 3.44, 3.45, 3.46):               # times of the visible errors in Figure 8
+        i = int(round((t_err - times[0]) / (HOP_MS / 1000)))   # frame index
+        lines.append(f'  at {times[i]:.2f} s: ACF {f0_acf[i]:.0f} -> {smoothed["ACF", MED_K][i]:.0f} Hz, '
+                     f'AMDF {f0_amdf[i]:.0f} -> {smoothed["AMDF", MED_K][i]:.0f} Hz')
+    plot_task2(times, [('ACF', f0_acf, smoothed['ACF', MED_K]),     # Task 2 figure
+                       ('AMDF', f0_amdf, smoothed['AMDF', MED_K])])
+    F0_PATH.parent.mkdir(exist_ok=True)                        # create outputs/ if needed
+    np.save(F0_PATH, np.vstack([times, smoothed['ACF', MED_K]]))  # row 0: time (s), row 1: F0 (Hz, 0 = unvoiced)
+    lines.append(f'  saved {F0_FILE}: 2 rows (time in s, smoothed ACF F0 in Hz, 0 = unvoiced), {len(times)} frames')
+
+    ref, ref_voiced = reference(x, len(frames))                # Task 3: reference F0 and voicing
+    no_speech = np.zeros(len(times), dtype=bool)               # True where nobody speaks
+    for a, b in NOISE_SPANS:                                   # start, pause, end
+        no_speech |= (times >= a) & (times <= b)               # mark those frames
+    lines += ['', f'Task 3: comparison with librosa.pyin ({FMIN}-{FMAX} Hz, {REF_FRAME}-sample frames, same 10 ms frame times)',
+              f'  pyin voiced frames: {ref_voiced.sum()} (of which {np.sum(ref_voiced & no_speech)} where nobody speaks)',
+              '  tracker          compared  MAE(Hz)  MAE clean(Hz)  octave  other>20%  false voiced  missed voiced (no speech)']
+    for name, f0 in (('ACF raw', f0_acf), (f'ACF median {MED_K}', smoothed['ACF', MED_K]),     # four versions
+                     ('AMDF raw', f0_amdf), (f'AMDF median {MED_K}', smoothed['AMDF', MED_K])):
+        s = compare(f0, ref, ref_voiced, no_speech)                                           # all the numbers
+        lines.append(f'  {name:15s}  {s["compared"]:8d}  {s["mae"]:7.1f}  {s["mae_clean"]:13.1f}  {s["octave"]:6d}  '
+                     f'{s["gross"]:9d}  {s["false_v"]:12d}  {s["missed_v"]:6d} ({s["missed_nospeech"]})')
+    plot_task3(times, ref, ref_voiced, [('ACF', smoothed['ACF', MED_K]), ('AMDF', smoothed['AMDF', MED_K])])
+
+    OUT_TXT.write_text('\n'.join(lines) + '\n', encoding='utf-8')  # save the numbers
+    print('\n'.join(lines))                                    # and show them
+    print('Saved', FIG_PATH, FIG2_PATH, FIG3_PATH)             # where the figures are
