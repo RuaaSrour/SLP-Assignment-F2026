@@ -31,7 +31,7 @@
   - [ ] آية ← رُعى: `outputs/vuv_sentence.npy` (لمقارنة الـ voicing في Part 4.3)
 
 ### اليوم 3 – بالتوازي
-- رُعى: [x] Part 4.3–4.5 (ناقص بس مقارنة الـ voicing مع vuv_sentence.npy تبع آية) · [ ] Part 5 كامل (الـ synthesis بالـ F0 من Part 4)
+- رُعى: [x] Part 4.3–4.5 (ناقص بس مقارنة الـ voicing مع vuv_sentence.npy تبع آية) · [x] Part 5 كامل (الـ synthesis بالـ F0 من Part 4)
 - آية: [ ] Part 3.2–3.3 · [ ] Part 6 A + B
 
 ### اليوم 4 – مع بعض

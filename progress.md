@@ -84,3 +84,16 @@ Not started.
 
 ## End
 - Convert report.md to PDF (2 to 4 pages), submit code + recordings + report + reflection.
+
+## Part 5: Source-filter model and formants (15 pts), Rua, branch rua
+Done (10/12/2026)
+- part5/part5_lpc.py Task 1: middle 30 ms frame of each vowel (vowel = frames within 20 dB of the loudest; stability checked over +-0.25 s), FFT (Hamming, NFFT 1024) + LPC envelopes order 8/12/16 from the starter lpc_formants, envelope shifted so its max = spectrum max -> figures/fig13_part5_lpc.png, part5/part5_results.txt
+- Order 16: /a/ 775/1249, /i/ 271/2673, /u/ 324/796 Hz. Order 8 merges F1+F2 of /a/ and /u/. Orders 12/16 fit single harmonics (/i/ F1 = 1st harmonic, /u/ F2 = 3rd harmonic, bandwidths 17-25 Hz)
+- report.md 5.1 and reflection notes written
+- Review (10/12): harmonic check added to part5_lpc.py (all poles, F/F0, harmonic levels, 101 frames over +-1 s, does the pole move with F0). Table 5 in report.md: reliable = /a/ F1, F2 and /u/ F1; possible harmonic fit = /i/ F1 (h1) and /u/ F2 (h3); uncertain = /i/ F2 (on h10). Values kept, not replaced. Fig 13 tags F1/F2 (on hN? / near hN) and has harmonic ticks
+
+Left
+- Task 2 done (10/12): fig14_part5_vowel_chart.png (order 16, open markers + bars of +-F0/2 for suspect values, order 12 shown, Peterson & Barney 1952 women/men); Table 6 in report.md; vocal tract length from mean F3 = 14.7 cm (F4: 15.4 cm), P&B women 14.9, men 17.1 cm
+- Task 3 done (10/12): order-16 filter, pulse train at fine F0 (round(k*SR/F0)) and white noise (seed 0, same RMS), 1 s, part5/synth/*.wav, fig15_part5_synthesis.png, Table 7 (ACF periodicity + LPC re-analysis). Whispered /i/ and /u/ are 95 % / 92 % "voiced" by ACF: the narrow poles (B 17-18 Hz, ring ~18-19 ms) act as tuning forks; supports the harmonic-fit doubt of 5.1
+- part5/listen_synth.py plays real / voiced / whispered vowel
+- Listening done (10/12): voiced = same as original but louder (RMS 4-16 dB higher, same peak); whisper = a lot of noise. Written in report.md 5.3. Part 5 DONE
