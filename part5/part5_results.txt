@@ -1,0 +1,85 @@
+Task 1: 30 ms frame from the middle of each vowel, FFT spectrum + LPC envelopes
+/a/: vowel from 2.12 to 5.38 s, frame centre 3.745 s, energy -3.9 dB re loudest frame, F0 = 239 Hz
+  stability (+-0.25 s, every 50 ms, LPC 16): F0 238 +- 1.4 Hz, F1 786 +- 11.0 Hz, F2 1252 +- 15.0 Hz
+  order  8: formants Hz (bandwidth Hz): 916 (148)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 916 (148, h3.84), 3208 (1496, h13.43)
+  order 12: formants Hz (bandwidth Hz): 683 (191), 1111 (214)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 683 (191, h2.86), 1111 (214, h4.65), 3045 (730, h12.75)
+  order 16: formants Hz (bandwidth Hz): 775 (224), 1249 (297), 2978 (166), 3918 (167)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 618 (1287, h2.59), 775 (224, h3.25), 1249 (297, h5.23), 2978 (166, h12.47), 3918 (167, h16.40)
+  fine F0 (ACF + parabola) = 238.9 Hz; harmonics Hz (dB): 234 (21), 484 (18), 719 (30), 953 (28), 1188 (24), 1438 (16), 1672 (7), 1906 (1), 2141 (-9), 2391 (-11), 2625 (-3), 2875 (7)
+  harmonic check over +-1.0 s, every 20 ms: F0 235.3-239.4 Hz (std 1.1 Hz)
+    order 12 F1 = 683 Hz (bandwidth 191 Hz) = 2.86 x F0; over frames: std 27 Hz, ratio std 0.121, corr with F0 -0.52, not found in 0 of 101 frames -> between harmonics: not tied to a harmonic
+    order 12 F2 = 1111 Hz (bandwidth 214 Hz) = 4.65 x F0; over frames: std 35 Hz, ratio std 0.160, corr with F0 -0.48, not found in 0 of 101 frames -> between harmonics: not tied to a harmonic
+    order 16 F1 = 775 Hz (bandwidth 224 Hz) = 3.25 x F0; over frames: std 13 Hz, ratio std 0.054, corr with F0 0.23, not found in 0 of 101 frames -> between harmonics: not tied to a harmonic
+    order 16 F2 = 1249 Hz (bandwidth 297 Hz) = 5.23 x F0; over frames: std 23 Hz, ratio std 0.108, corr with F0 -0.42, not found in 1 of 101 frames -> between harmonics: not tied to a harmonic
+/i/: vowel from 2.18 to 5.55 s, frame centre 3.865 s, energy -8.2 dB re loudest frame, F0 = 267 Hz
+  stability (+-0.25 s, every 50 ms, LPC 16): F0 268 +- 3.2 Hz, F1 272 +- 1.0 Hz, F2 2677 +- 7.9 Hz
+  order  8: formants Hz (bandwidth Hz): 270 (202), 3015 (277), 4204 (198)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 270 (202, h1.01), 3015 (277, h11.30)
+  order 12: formants Hz (bandwidth Hz): 275 (25), 2677 (234), 3571 (368), 4372 (176)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 275 (25, h1.03), 2677 (234, h10.03), 3571 (368, h13.38)
+  order 16: formants Hz (bandwidth Hz): 271 (17), 2673 (67), 3479 (121), 4267 (143)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 271 (17, h1.02), 1193 (809, h4.47), 2673 (67, h10.01), 3479 (121, h13.03)
+  fine F0 (ACF + parabola) = 266.9 Hz; harmonics Hz (dB): 266 (27), 531 (4), 797 (3), 1062 (-1), 1328 (-7), 1594 (-8), 1875 (-7), 2141 (-10), 2406 (1), 2672 (14), 2938 (3), 3203 (8)
+  harmonic check over +-1.0 s, every 20 ms: F0 262.5-270.0 Hz (std 1.6 Hz)
+    order 12 F1 = 275 Hz (bandwidth 25 Hz) = 1.03 x F0; over frames: std 2 Hz, ratio std 0.004, corr with F0 0.81, not found in 0 of 101 frames -> follows harmonic 1 (267 Hz): possible harmonic fit
+    order 12 F2 = 2677 Hz (bandwidth 234 Hz) = 10.03 x F0; over frames: std 15 Hz, ratio std 0.057, corr with F0 0.47, not found in 5 of 101 frames -> near harmonic 10 (2669 Hz): uncertain
+    order 16 F1 = 271 Hz (bandwidth 17 Hz) = 1.02 x F0; over frames: std 1 Hz, ratio std 0.004, corr with F0 0.81, not found in 0 of 101 frames -> follows harmonic 1 (267 Hz): possible harmonic fit
+    order 16 F2 = 2673 Hz (bandwidth 67 Hz) = 10.01 x F0; over frames: std 11 Hz, ratio std 0.068, corr with F0 0.17, not found in 0 of 101 frames -> near harmonic 10 (2669 Hz): uncertain
+/u/: vowel from 2.26 to 5.63 s, frame centre 3.945 s, energy -14.1 dB re loudest frame, F0 = 267 Hz
+  stability (+-0.25 s, every 50 ms, LPC 16): F0 267 +- 0.0 Hz, F1 323 +- 6.0 Hz, F2 796 +- 3.0 Hz
+  order  8: formants Hz (bandwidth Hz): 757 (91), 3968 (185)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 757 (91, h2.84), 3968 (185, h14.87)
+  order 12: formants Hz (bandwidth Hz): 319 (248), 796 (53), 4104 (207)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 319 (248, h1.20), 796 (53, h2.98), 3310 (798, h12.41)
+  order 16: formants Hz (bandwidth Hz): 324 (95), 796 (18), 2454 (269), 3739 (100)
+           all poles below 4 kHz: Hz (bandwidth Hz, position in harmonics): 324 (95, h1.21), 796 (18, h2.98), 2454 (269, h9.20), 3739 (100, h14.01)
+  fine F0 (ACF + parabola) = 266.8 Hz; harmonics Hz (dB): 266 (17), 531 (13), 797 (18), 1062 (-7), 1344 (-25), 1594 (-24), 1875 (-26), 2141 (-32), 2406 (-16), 2672 (-31), 2938 (-37), 3203 (-38)
+  harmonic check over +-1.0 s, every 20 ms: F0 263.8-270.0 Hz (std 1.5 Hz)
+    order 12 F1 = 319 Hz (bandwidth 248 Hz) = 1.20 x F0; over frames: std 5 Hz, ratio std 0.025, corr with F0 -0.61, not found in 0 of 101 frames -> between harmonics: not tied to a harmonic
+    order 12 F2 = 796 Hz (bandwidth 53 Hz) = 2.98 x F0; over frames: std 4 Hz, ratio std 0.007, corr with F0 0.92, not found in 0 of 101 frames -> follows harmonic 3 (800 Hz): possible harmonic fit
+    order 16 F1 = 324 Hz (bandwidth 95 Hz) = 1.21 x F0; over frames: std 14 Hz, ratio std 0.051, corr with F0 0.41, not found in 0 of 101 frames -> between harmonics: not tied to a harmonic
+    order 16 F2 = 796 Hz (bandwidth 18 Hz) = 2.98 x F0; over frames: std 6 Hz, ratio std 0.010, corr with F0 0.92, not found in 0 of 101 frames -> follows harmonic 3 (800 Hz): possible harmonic fit
+
+Task 2: F1 / F2 (LPC order 16) vs Peterson & Barney (1952)
+  /a/ F1 = 775 Hz (between harmonics: not tied to a harmonic); order 12: 683 Hz; textbook women 850, men 730 Hz; mine / women = 0.91, mine / men = 1.06
+  /a/ F2 = 1249 Hz (between harmonics: not tied to a harmonic); order 12: 1111 Hz; textbook women 1220, men 1090 Hz; mine / women = 1.02, mine / men = 1.15
+  /i/ F1 = 271 Hz (follows harmonic 1 (267 Hz): possible harmonic fit); order 12: 275 Hz; textbook women 310, men 270 Hz; mine / women = 0.88, mine / men = 1.00
+  /i/ F2 = 2673 Hz (near harmonic 10 (2669 Hz): uncertain); order 12: 2677 Hz; textbook women 2790, men 2290 Hz; mine / women = 0.96, mine / men = 1.17
+  /u/ F1 = 324 Hz (between harmonics: not tied to a harmonic); order 12: 319 Hz; textbook women 370, men 300 Hz; mine / women = 0.87, mine / men = 1.08
+  /u/ F2 = 796 Hz (follows harmonic 3 (800 Hz): possible harmonic fit); order 12: 796 Hz; textbook women 950, men 870 Hz; mine / women = 0.84, mine / men = 0.92
+  vocal tract length from the mean F3 / F4 over /a/, /i/, /u/ (uniform tube, c = 350 m/s):
+    F3 per vowel: /a/ 2978, /i/ 3479, /u/ 2454 Hz; mean F3 = 2970 Hz -> L = 14.7 cm
+    F4 per vowel: /a/ 3918, /i/ 4267, /u/ 3739 Hz; mean F4 = 3975 Hz -> L = 15.4 cm
+    textbook women: mean F3 = 2930 Hz -> L = 14.9 cm
+    textbook men: mean F3 = 2563 Hz -> L = 17.1 cm
+
+Task 3: synthesis with the order-16 filter, 1.0 s per vowel
+  /a/: F0 used = 238.9 Hz (pulse every 66.98 samples); original segment 3.245-4.245 s
+    file synth_a_voiced.wav: 16000 Hz, 1 channel, PCM_16, 1.00 s, peak 0.500, samples at full scale 0
+    file synth_a_whisper.wav: 16000 Hz, 1 channel, PCM_16, 1.00 s, peak 0.738, samples at full scale 0
+    inverse filter, voiced: 230 pulses, mean spacing 66.98 samples -> F0 238.9 Hz (intended 238.9 Hz); spacing only [66, 67] samples
+    inverse filter, whisper: flatness 0.99 (1 = white), ACF peak median 0.09, r > 0.3 in 0 % of frames -> the source is aperiodic
+    original: ACF peak median 0.89, r > 0.3 in 100 % of 40 ms frames, median best lag 67 samples (239 Hz); LPC-16 re-analysis F1-F3: 775 (224), 1249 (297), 2978 (166)
+    voiced  : ACF peak median 0.89, r > 0.3 in 100 % of 40 ms frames, median best lag 67 samples (239 Hz); LPC-16 re-analysis F1-F3: 733 (222), 1221 (271), 2974 (228)
+    whisper : ACF peak median 0.24, r > 0.3 in 15 % of 40 ms frames, median best lag 64 samples (250 Hz); LPC-16 re-analysis F1-F3: 752 (314), 2986 (138), 3971 (244)
+    filter F1 / F2 poles: {'775 Hz': 'B = 224 Hz, rings about 1.4 ms', '1249 Hz': 'B = 297 Hz, rings about 1.1 ms'}
+  /i/: F0 used = 266.9 Hz (pulse every 59.94 samples); original segment 3.365-4.365 s
+    file synth_i_voiced.wav: 16000 Hz, 1 channel, PCM_16, 1.00 s, peak 0.500, samples at full scale 0
+    file synth_i_whisper.wav: 16000 Hz, 1 channel, PCM_16, 1.00 s, peak 0.850, samples at full scale 0
+    inverse filter, voiced: 256 pulses, mean spacing 59.94 samples -> F0 266.9 Hz (intended 266.9 Hz); spacing only [59, 60] samples
+    inverse filter, whisper: flatness 0.99 (1 = white), ACF peak median 0.09, r > 0.3 in 0 % of frames -> the source is aperiodic
+    original: ACF peak median 0.89, r > 0.3 in 100 % of 40 ms frames, median best lag 60 samples (267 Hz); LPC-16 re-analysis F1-F3: 271 (17), 2673 (67), 3479 (121)
+    voiced  : ACF peak median 0.91, r > 0.3 in 100 % of 40 ms frames, median best lag 60 samples (267 Hz); LPC-16 re-analysis F1-F3: 267 (3), 2665 (23), 3468 (67)
+    whisper : ACF peak median 0.60, r > 0.3 in 95 % of 40 ms frames, median best lag 60 samples (267 Hz); LPC-16 re-analysis F1-F3: 278 (66), 2668 (121), 3497 (96)
+    filter F1 / F2 poles: {'271 Hz': 'B = 17 Hz, rings about 18.6 ms', '2673 Hz': 'B = 67 Hz, rings about 4.8 ms'}
+  /u/: F0 used = 266.8 Hz (pulse every 59.97 samples); original segment 3.445-4.445 s
+    file synth_u_voiced.wav: 16000 Hz, 1 channel, PCM_16, 1.00 s, peak 0.500, samples at full scale 0
+    file synth_u_whisper.wav: 16000 Hz, 1 channel, PCM_16, 1.00 s, peak 0.973, samples at full scale 0
+    inverse filter, voiced: 256 pulses, mean spacing 59.97 samples -> F0 266.8 Hz (intended 266.8 Hz); spacing only [59, 60] samples
+    inverse filter, whisper: flatness 0.99 (1 = white), ACF peak median 0.09, r > 0.3 in 0 % of frames -> the source is aperiodic
+    original: ACF peak median 0.90, r > 0.3 in 100 % of 40 ms frames, median best lag 60 samples (267 Hz); LPC-16 re-analysis F1-F3: 324 (95), 796 (18), 2454 (269)
+    voiced  : ACF peak median 0.91, r > 0.3 in 100 % of 40 ms frames, median best lag 60 samples (267 Hz); LPC-16 re-analysis F1-F3: 312 (174), 802 (3), 2431 (257)
+    whisper : ACF peak median 0.47, r > 0.3 in 92 % of 40 ms frames, median best lag 42 samples (381 Hz); LPC-16 re-analysis F1-F3: 309 (76), 792 (47), 2505 (303)
+    filter F1 / F2 poles: {'324 Hz': 'B = 95 Hz, rings about 3.3 ms', '796 Hz': 'B = 18 Hz, rings about 18.1 ms'}
