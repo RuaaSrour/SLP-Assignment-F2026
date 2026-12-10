@@ -2,7 +2,8 @@
 Part 4 - Pitch (F0) estimation
 
 Task 1: autocorrelation (ACF) pitch tracker over the whole sentence.wav (40 ms frames, 10 ms hop),
-        built on acf_pitch() from the starter code, and a second estimator: AMDF (lecture 8).
+        built on the acf_pitch() steps of the starter code (lag range 27-160 samples, both included),
+        and a second estimator: AMDF (lecture 8).
 Task 2: median smoothing of both tracks (3 and 5 frames) and its effect.
         The smoothed ACF track is saved for Part 3 (outputs/f0_sentence.npy).
 Task 3: comparison with the reference librosa.pyin on the same frames: mean absolute error on
@@ -34,7 +35,9 @@ FIG3_PATH = ROOT / 'figures' / 'fig10_part4_reference.png'  # figure of Task 3
 F0_PATH = ROOT / F0_FILE                          # outputs/f0_sentence.npy, read by Part 3
 OUT_TXT = ROOT / 'part4' / 'part4_results.txt'    # numbers for the report
 
-FMIN, FMAX = 100, 600      # F0 search range in Hz (lags 26-159 samples = 100-615 Hz): my sentence goes from about 180 to 510 Hz
+FMIN, FMAX = 100, 600      # F0 search range in Hz: my sentence goes from about 180 to 510 Hz
+MIN_LAG = int(np.ceil(SR / FMAX))    # shortest period in samples: ceil(26.7) = 27 -> highest F0 = 16000/27 = 593 Hz
+MAX_LAG = int(np.floor(SR / FMIN))   # longest period in samples: floor(160) = 160 -> lowest F0 = 100 Hz
 ACF_TH = 0.3               # ACF voicing threshold: the starter-code value
 AMDF_TH = 0.4              # AMDF voicing threshold: deepest null must be below 40 % of the AMDF maximum
 GATE_DB = -35              # frames weaker than this (dB re loudest frame) = silence: room sounds reach about -36 dB
@@ -58,11 +61,11 @@ def amdf_curve(frame, max_lag):
                      for k in range(max_lag + 1)])                 # and itself shifted by k samples
 
 
-def amdf_pitch(frame, fmin=FMIN, fmax=FMAX, thresh=AMDF_TH):
-    lo, hi = int(SR / fmax), int(SR / fmin)       # lag range in samples (26 to 160)
-    d = amdf_curve(frame, hi)                     # D(k) for k = 0 ... hi
-    lag = lo + np.argmin(d[lo:hi])                # lag of the deepest null = one period
-    depth = d[lag] / (np.max(d[lo:hi]) + 1e-12)   # null depth: near 0 for a periodic frame, near 1 for noise
+def amdf_pitch(frame, thresh=AMDF_TH):
+    d = amdf_curve(frame, MAX_LAG)                # D(k) for k = 0 ... MAX_LAG
+    search = d[MIN_LAG:MAX_LAG + 1]               # lags 27 ... 160 (the + 1 keeps lag 160 in the slice)
+    lag = MIN_LAG + np.argmin(search)             # lag of the deepest null = one period
+    depth = d[lag] / (np.max(search) + 1e-12)     # null depth: near 0 for a periodic frame, near 1 for noise
     return SR / lag if depth < thresh else 0.0    # F0 in Hz (0 = unvoiced)
 
 
@@ -72,11 +75,17 @@ def acf_curve(frame):
     return r / (r[0] + 1e-12)                                     # normalise so r[0] = 1
 
 
+def acf_pitch_lags(frame, thresh=ACF_TH):
+    r = acf_curve(frame)                          # the starter acf_pitch() steps, but with exact lag bounds:
+    lag = MIN_LAG + np.argmax(r[MIN_LAG:MAX_LAG + 1])  # highest peak for lags 27 ... 160 (both included)
+    return SR / lag if r[lag] > thresh else 0.0   # F0 in Hz (0 = unvoiced), always between 100 and 593 Hz
+
+
 # ------------------------------------------------------------------------------
 # Task 1: track F0 over the whole sentence
 # ------------------------------------------------------------------------------
 def track(frames, energy_db):
-    f0_acf = np.array([acf_pitch(f, FMIN, FMAX, ACF_TH) for f in frames])  # starter ACF on every frame
+    f0_acf = np.array([acf_pitch_lags(f) for f in frames])                 # ACF on every frame
     f0_amdf = np.array([amdf_pitch(f) for f in frames])                    # AMDF on every frame
     silent = energy_db < GATE_DB                                           # frames that are too weak
     f0_acf[silent] = 0.0                                                   # silence = unvoiced
@@ -86,16 +95,15 @@ def track(frames, energy_db):
 
 def plot_task1(x, frames, times, f0_acf, f0_amdf):
     k = int(round((EXAMPLE_T - times[0]) / (HOP_MS / 1000)))   # index of the example frame
-    lo, hi = int(SR / FMAX), int(SR / FMIN)                    # search range in samples
-    lags_ms = np.arange(hi + 1) / SR * 1000                    # lag axis in ms
-    r = acf_curve(frames[k])[:hi + 1]                          # ACF of the example frame
-    d = amdf_curve(frames[k], hi)                              # AMDF of the example frame
+    lags_ms = np.arange(MAX_LAG + 1) / SR * 1000               # lag axis in ms (lags 0 ... 160)
+    r = acf_curve(frames[k])[:MAX_LAG + 1]                     # ACF of the example frame
+    d = amdf_curve(frames[k], MAX_LAG)                         # AMDF of the example frame
     d = d / d.max()                                            # scale to 0..1 to plot it like the ACF
 
     fig = plt.figure(figsize=(12, 8))                          # one figure, three panels
     ax1 = fig.add_subplot(2, 2, 1)                             # (a) top left
     ax1.plot(lags_ms, r, color='tab:blue')                     # ACF curve
-    ax1.axvspan(lo / SR * 1000, hi / SR * 1000, color='0.9')   # grey band = searched lags (100-600 Hz)
+    ax1.axvspan(MIN_LAG / SR * 1000, MAX_LAG / SR * 1000, color='0.9')  # grey band = searched lags (27-160)
     if f0_acf[k] > 0:                                          # mark the chosen period
         ax1.axvline(1000 / f0_acf[k], color='red', ls='--', label=f'peak: T0 = {1000 / f0_acf[k]:.2f} ms, F0 = {f0_acf[k]:.0f} Hz')
     ax1.axhline(ACF_TH, color='k', lw=0.8, ls=':', label=f'voicing threshold {ACF_TH}')  # threshold line
@@ -105,7 +113,7 @@ def plot_task1(x, frames, times, f0_acf, f0_amdf):
 
     ax2 = fig.add_subplot(2, 2, 2)                             # (b) top right
     ax2.plot(lags_ms, d, color='tab:green')                    # AMDF curve
-    ax2.axvspan(lo / SR * 1000, hi / SR * 1000, color='0.9')   # searched lags
+    ax2.axvspan(MIN_LAG / SR * 1000, MAX_LAG / SR * 1000, color='0.9')  # searched lags
     if f0_amdf[k] > 0:                                         # mark the chosen period
         ax2.axvline(1000 / f0_amdf[k], color='red', ls='--', label=f'null: T0 = {1000 / f0_amdf[k]:.2f} ms, F0 = {f0_amdf[k]:.0f} Hz')
     ax2.set_xlabel('Lag (ms)'); ax2.set_ylabel('AMDF D(k) / max')                        # axis labels
@@ -115,7 +123,7 @@ def plot_task1(x, frames, times, f0_acf, f0_amdf):
     ax3 = fig.add_subplot(2, 1, 2)                             # (c) bottom, full width
     plot_spec(x, PITCH_FRAME_MS, '(c) F0 tracks on the narrowband spectrogram (40 ms window)')  # starter code
     v1, v2 = f0_acf > 0, f0_amdf > 0                           # voiced frames of each method
-    ax3.plot(times[v1], f0_acf[v1], 'o', ms=3, color='cyan', label='ACF (starter, extended)')   # ACF track
+    ax3.plot(times[v1], f0_acf[v1], 'o', ms=3, color='cyan', label='ACF')   # ACF track
     ax3.plot(times[v2], f0_amdf[v2], 'x', ms=4, color='lime', label='AMDF')                     # AMDF track
     ax3.set_ylim(0, 1000)                                      # F0 and first harmonics only
     ax3.set_xlabel('Time (s)'); ax3.set_ylabel('Frequency (Hz)')  # axis labels
@@ -226,7 +234,8 @@ if __name__ == '__main__':
 
     lines = ['Part 4 results (sentence.wav)', '',             # text for part4_results.txt
              'Task 1: ACF and AMDF trackers (40 ms frames, 10 ms hop, rectangular window)',
-             f'  frames: {len(frames)}, F0 range {FMIN}-{FMAX} Hz, energy gate {GATE_DB} dB',
+             f'  frames: {len(frames)}, F0 range {FMIN}-{FMAX} Hz = lags {MIN_LAG}-{MAX_LAG} samples '
+             f'(possible values {SR / MAX_LAG:.0f}-{SR / MIN_LAG:.0f} Hz), energy gate {GATE_DB} dB',
              f'  loudest frame with no speech: {noise_db:.1f} dB re loudest frame',
              f'  ACF : voiced frames {v1.sum()}, F0 {f0_acf[v1].min():.0f}-{f0_acf[v1].max():.0f} Hz, median {np.median(f0_acf[v1]):.0f} Hz',
              f'  AMDF: voiced frames {v2.sum()}, F0 {f0_amdf[v2].min():.0f}-{f0_amdf[v2].max():.0f} Hz, median {np.median(f0_amdf[v2]):.0f} Hz',

@@ -1,9 +1,9 @@
 Part 4 results (sentence.wav)
 
 Task 1: ACF and AMDF trackers (40 ms frames, 10 ms hop, rectangular window)
-  frames: 797, F0 range 100-600 Hz, energy gate -35 dB
+  frames: 797, F0 range 100-600 Hz = lags 27-160 samples (possible values 100-593 Hz), energy gate -35 dB
   loudest frame with no speech: -36.3 dB re loudest frame
-  ACF : voiced frames 199, F0 137-615 Hz, median 225 Hz
+  ACF : voiced frames 199, F0 137-593 Hz, median 225 Hz
   AMDF: voiced frames 166, F0 122-390 Hz, median 221 Hz
   voiced in both: 166 frames, mean |AMDF - ACF| = 0.6 Hz (without 2 octave disagreements)
   voiced only by ACF: 33 frames, only by AMDF: 0 frames
@@ -12,7 +12,7 @@ Task 1: ACF and AMDF trackers (40 ms frames, 10 ms hop, rectangular window)
 
 Task 2: median smoothing (a frame and its neighbours, unvoiced frames count as 0 Hz)
   ACF raw     : voiced 199, jumps > 20 % 9
-  ACF median 3: voiced 199, jumps > 20 % 3, frames changed 19
+  ACF median 3: voiced 199, jumps > 20 % 3, frames changed 18
   ACF median 5: voiced 199, jumps > 20 % 3, frames changed 42
   AMDF raw     : voiced 166, jumps > 20 % 3
   AMDF median 3: voiced 170, jumps > 20 % 4, frames changed 18
@@ -21,13 +21,13 @@ Task 2: median smoothing (a frame and its neighbours, unvoiced frames count as 0
   at 1.30 s: ACF 364 -> 364 Hz, AMDF 122 -> 364 Hz
   at 3.44 s: ACF 571 -> 571 Hz, AMDF 0 -> 0 Hz
   at 3.45 s: ACF 593 -> 571 Hz, AMDF 0 -> 0 Hz
-  at 3.46 s: ACF 615 -> 571 Hz, AMDF 0 -> 0 Hz
+  at 3.46 s: ACF 593 -> 571 Hz, AMDF 0 -> 0 Hz
   saved outputs/f0_sentence.npy: 2 rows (time in s, smoothed ACF F0 in Hz, 0 = unvoiced), 797 frames
 
 Task 3: comparison with librosa.pyin (100-600 Hz, 1024-sample frames, same 10 ms frame times)
   pyin voiced frames: 242 (of which 52 where nobody speaks)
   tracker          compared  MAE(Hz)  MAE clean(Hz)  octave  other>20%  false voiced  missed voiced (no speech)
-  ACF raw               174      7.2            3.9       0          3            25      68 (52)
+  ACF raw               174      7.1            3.9       0          3            25      68 (52)
   ACF median 5          174      5.2            3.0       0          2            25      68 (52)
   AMDF raw              157      6.7            3.7       2          0             9      85 (52)
   AMDF median 5         157      3.2            3.2       0          0            13      85 (52)
